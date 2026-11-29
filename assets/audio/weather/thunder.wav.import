@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://cyem5g2exp743"
-path="res://.godot/imported/thunder.wav-dfd826c0d6fb25013bf8ba819c08dda7.sample"
+path="res://.godot/imported/thunder.wav-828a1b41c9add1968f82d160f3600868.sample"
 
 [deps]
 
-source_file="res://assets/weather/thunder.wav"
-dest_files=["res://.godot/imported/thunder.wav-dfd826c0d6fb25013bf8ba819c08dda7.sample"]
+source_file="res://assets/audio/weather/thunder.wav"
+dest_files=["res://.godot/imported/thunder.wav-828a1b41c9add1968f82d160f3600868.sample"]
 
 [params]
 

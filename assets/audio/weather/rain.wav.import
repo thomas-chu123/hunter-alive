@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://sbg4h4eevc46"
-path="res://.godot/imported/rain.wav-7f5efed8b01bb7de748187a10ab1878a.sample"
+path="res://.godot/imported/rain.wav-29293cd93dfd52ba83aa83a9d8500cfb.sample"
 
 [deps]
 
-source_file="res://assets/weather/rain.wav"
-dest_files=["res://.godot/imported/rain.wav-7f5efed8b01bb7de748187a10ab1878a.sample"]
+source_file="res://assets/audio/weather/rain.wav"
+dest_files=["res://.godot/imported/rain.wav-29293cd93dfd52ba83aa83a9d8500cfb.sample"]
 
 [params]
 

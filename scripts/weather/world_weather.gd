@@ -26,7 +26,7 @@ func _ready() -> void:
 	rng.randomize()
 	for sound in ["wind", "rain", "thunder"]:
 		var player := AudioStreamPlayer.new()
-		var stream := load("res://assets/weather/%s.wav" % sound) as AudioStreamWAV
+		var stream := load("res://assets/audio/weather/%s.wav" % sound) as AudioStreamWAV
 		if sound != "thunder":
 			stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			stream.loop_end = roundi(stream.get_length() * stream.mix_rate)
