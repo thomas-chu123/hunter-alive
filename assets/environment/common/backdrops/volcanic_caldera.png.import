@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b3if8xtdh41l8"
-path="res://.godot/imported/flooded_corridor.png-5b4175a3b88da993f563bb49ca8dbc8e.ctex"
+uid="uid://d1cywvfm7lefw"
+path="res://.godot/imported/volcanic_caldera.png-25fb8622848a0c71733b7a260f3ef4d8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/environment/flooded_corridor/backdrops/flooded_corridor.png"
-dest_files=["res://.godot/imported/flooded_corridor.png-5b4175a3b88da993f563bb49ca8dbc8e.ctex"]
+source_file="res://assets/environment/common/backdrops/volcanic_caldera.png"
+dest_files=["res://.godot/imported/volcanic_caldera.png-25fb8622848a0c71733b7a260f3ef4d8.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://qlhck6jdyx0"
-path="res://.godot/imported/buried_court.png-f7fc763c567f4bb77ac7dc348fb1ec68.ctex"
+uid="uid://b3if8xtdh41l8"
+path="res://.godot/imported/flooded_corridor.png-636efe008343af0e029e56eb4cb2075b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/environment/buried_court/backdrops/buried_court.png"
-dest_files=["res://.godot/imported/buried_court.png-f7fc763c567f4bb77ac7dc348fb1ec68.ctex"]
+source_file="res://assets/environment/common/backdrops/flooded_corridor.png"
+dest_files=["res://.godot/imported/flooded_corridor.png-636efe008343af0e029e56eb4cb2075b.ctex"]
 
 [params]
 

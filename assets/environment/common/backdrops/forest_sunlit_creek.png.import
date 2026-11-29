@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cnnkas8rrtd5n"
-path="res://.godot/imported/forest_sunlit_creek.png-bd5be1d2f4d6b5f599f763dd2624db13.ctex"
+path="res://.godot/imported/forest_sunlit_creek.png-1f219e369b1c4004a99a1084c2840d37.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/environment/ruins/backdrops/forest_sunlit_creek.png"
-dest_files=["res://.godot/imported/forest_sunlit_creek.png-bd5be1d2f4d6b5f599f763dd2624db13.ctex"]
+source_file="res://assets/environment/common/backdrops/forest_sunlit_creek.png"
+dest_files=["res://.godot/imported/forest_sunlit_creek.png-1f219e369b1c4004a99a1084c2840d37.ctex"]
 
 [params]
 
