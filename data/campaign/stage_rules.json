@@ -1,288 +1,288 @@
 {
   "interaction": {
-    "prop_half_width": 79,
-    "prop_half_height": 60,
-    "chest_radius": 50,
-    "cache_radius": 65
+	"prop_half_width": 79,
+	"prop_half_height": 60,
+	"chest_radius": 50,
+	"cache_radius": 65
   },
   "stages": {
-    "ruins_1": {
-      "inside": 1,
-      "slab_delay": 0.85,
-      "normal_depth": 52,
-      "drained_depth": 5,
-      "drain_speed": 38,
-      "wading_depth": 12,
-      "escape_delay": 2,
-      "collapse_interval": 0.18,
-      "collapse_tiles": 15,
-      "nest_radius": 145,
-      "nest_vertical_range": 65,
-      "agitated_speed_multiplier": 1.3,
-      "sluice_radius": 55,
-      "release_radius": 54,
-      "boulder_radius_from_hunter": 440,
-      "boulder_vertical_range": 120,
-      "clash_radius": 280,
-      "clash_hit_margin": 14,
-      "clash_cooldown": 2,
-      "clash_damage": 1,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "ruins": {
-      "inside": 0,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "ruins_2": {
-      "inside": 0,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "ruins_3": {
-      "inside": 0,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "ruins_4": {
-      "inside": 0,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "ruins_5": {
-      "inside": 0,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "flooded_corridor": {
-      "inside": 1,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "flooded_corridor_1": {
-      "inside": 1,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "flooded_corridor_2": {
-      "inside": 1,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "flooded_corridor_3": {
-      "inside": 1,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "flooded_corridor_4": {
-      "inside": 1,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "flooded_corridor_5": {
-      "inside": 1,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "buried_court": {
-      "inside": 1,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "buried_court_1": {
-      "inside": 1,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "buried_court_2": {
-      "inside": 1,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "buried_court_3": {
-      "inside": 1,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "buried_court_4": {
-      "inside": 1,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "buried_court_5": {
-      "inside": 1,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "volcanic_caldera": {
-      "inside": 0,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "volcanic_caldera_1": {
-      "inside": 0,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "volcanic_caldera_2": {
-      "inside": 0,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "volcanic_caldera_3": {
-      "inside": 0,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "volcanic_caldera_4": {
-      "inside": 0,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "volcanic_caldera_5": {
-      "inside": 0,
-      "ambient_brightness": 33,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "entry_level": {
-      "inside": 0,
-      "ambient_brightness": 60,
-      "weather_enable": 10,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    },
-    "trap_course": {
-      "inside": 0,
-      "weather_enable": 0,
-      "rain": 0,
-      "storm": 0,
-      "ligthning": 0,
-      "windy": 0,
-      "snow": 0
-    }
+	"ruins_1": {
+	  "inside": 1,
+	  "slab_delay": 0.85,
+	  "normal_depth": 52,
+	  "drained_depth": 5,
+	  "drain_speed": 38,
+	  "wading_depth": 12,
+	  "escape_delay": 2,
+	  "collapse_interval": 0.18,
+	  "collapse_tiles": 15,
+	  "nest_radius": 145,
+	  "nest_vertical_range": 65,
+	  "agitated_speed_multiplier": 1.3,
+	  "sluice_radius": 55,
+	  "release_radius": 54,
+	  "boulder_radius_from_hunter": 440,
+	  "boulder_vertical_range": 120,
+	  "clash_radius": 280,
+	  "clash_hit_margin": 14,
+	  "clash_cooldown": 2,
+	  "clash_damage": 1,
+	  "ambient_brightness": 60,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"ruins": {
+	  "inside": 0,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"ruins_2": {
+	  "inside": 0,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"ruins_3": {
+	  "inside": 0,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"ruins_4": {
+	  "inside": 0,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"ruins_5": {
+	  "inside": 0,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"flooded_corridor": {
+	  "inside": 1,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"flooded_corridor_1": {
+	  "inside": 1,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"flooded_corridor_2": {
+	  "inside": 1,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"flooded_corridor_3": {
+	  "inside": 1,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"flooded_corridor_4": {
+	  "inside": 1,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"flooded_corridor_5": {
+	  "inside": 1,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"buried_court": {
+	  "inside": 1,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"buried_court_1": {
+	  "inside": 1,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"buried_court_2": {
+	  "inside": 1,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"buried_court_3": {
+	  "inside": 1,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"buried_court_4": {
+	  "inside": 1,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"buried_court_5": {
+	  "inside": 1,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"volcanic_caldera": {
+	  "inside": 0,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"volcanic_caldera_1": {
+	  "inside": 0,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"volcanic_caldera_2": {
+	  "inside": 0,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"volcanic_caldera_3": {
+	  "inside": 0,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"volcanic_caldera_4": {
+	  "inside": 0,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"volcanic_caldera_5": {
+	  "inside": 0,
+	  "ambient_brightness": 33,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"entry_level": {
+	  "inside": 0,
+	  "ambient_brightness": 60,
+	  "weather_enable": 10,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	},
+	"trap_course": {
+	  "inside": 0,
+	  "weather_enable": 0,
+	  "rain": 0,
+	  "storm": 0,
+	  "ligthning": 0,
+	  "windy": 0,
+	  "snow": 0
+	}
   }
 }

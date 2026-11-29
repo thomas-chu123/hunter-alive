@@ -10,6 +10,8 @@
 [ext_resource type="TileSet" uid="uid://con8hl5nkiqgu" path="res://assets/environment/common/terrain/terrain_tileset.tres" id="terrain_tileset"]
 [ext_resource type="TileSet" path="res://assets/monster/monster_tileset.tres" id="monster_tileset"]
 
+[ext_resource type="TileSet" path="res://data/dialogue/hunter_thoughts.tres" id="thoughts"]
+
 [node name="Ruins" type="Node2D" unique_id=813475917]
 metadata/weather_environment = "outdoor"
 script = ExtResource("1_ruins")
@@ -65,3 +67,10 @@ editor_description = "Paint monster spawn points. Place ground monsters on the f
 position = Vector2(-10, -10)
 tile_map_data = PackedByteArray("AABCABsAAAAAAAAAAQBeABsAAAAAAAAAAgBwABsAAAAAAAAAAQCOABsAAAAAAAAAAwB1ABsAAAAAAAAABABPABsAAAAAAAAABwAMABsAAAAAAAAACAA=")
 tile_set = ExtResource("monster_tileset")
+
+[node name="HunterThoughts" type="TileMapLayer" parent="."]
+editor_description = "選取 Patterns 裡的對話圖塊，畫在獵人站立的位置。"
+position = Vector2(-5, -5)
+tile_map_data = PackedByteArray("AABfADYAAAAAAAAAAABuADYAAAABAAAAAADMACIAAAACAAAAAAA=")
+tile_set = ExtResource("thoughts")
+collision_enabled = false

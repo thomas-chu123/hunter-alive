@@ -36,3 +36,6 @@ z_index = -2
 tile_map_data = PackedByteArray("AAALAOr/AgAAAAAAAAARAOj/AgAIAAgAAABrAPb/AgAEAAgAAABxAPT/AgAIAAgAAAA5AAIAAgAIAAgAAAA/AAAAAgAIAAgAAAAGABoAAgAAAAQAAAAMABgAAgAIAAgAAAA=")
 tile_set = ExtResource("fixtures")
 collision_enabled = false
+
+[node name="HunterThoughts" parent="." index="2"]
+tile_map_data = PackedByteArray()

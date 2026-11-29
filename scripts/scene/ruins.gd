@@ -20,6 +20,8 @@ const FloorVisibility := preload("res://scripts/scene/ruin_floor_visibility.gd")
 const NpcTileMap := preload("res://scripts/scene/npc_tile_map.gd")
 const NPC_DIALOGUE_BALLOON := preload("res://scenes/ui/npc_dialogue_balloon.tscn")
 const NPC_DIALOGUE := preload("res://data/dialogue/villagers.dialogue")
+const HUNTER_DIALOGUE := preload("res://data/dialogue/hunter.dialogue")
+const HUNTER_THOUGHT_RADIUS := 36.0
 const NPC_GIFT := "stonegrip_gloves"
 const NPC_SHOP_ITEM := "scaleveil_hood"
 const NPC_SHOP_PRICE := 8
@@ -115,6 +117,8 @@ var camp_menu: CenterContainer
 var camp_closed_frame := -1
 @onready var npc_layer := get_node_or_null("Landscape/NPC") as NpcTileMap
 var npc_balloon: Node
+var hunter_thoughts: Dictionary[Vector2, String] = {}
+var heard_hunter_thoughts: Dictionary[String, bool] = {}
 var npc_gift_claimed := false
 var letter_quest := LetterQuest.AVAILABLE
 var npc_feedback := ""
@@ -209,18 +213,27 @@ func _ready() -> void:
 	enemy_projectile_layer.z_index = 2
 	enemy_projectile_layer.draw.connect(_draw_enemy_projectiles)
 	add_child(enemy_projectile_layer)
-	if get_tree().has_meta(CampSave.RESTORE_META):
+	var restoring_camp := get_tree().has_meta(CampSave.RESTORE_META)
+	if restoring_camp:
 		_restore_camp(get_tree().get_meta(CampSave.RESTORE_META))
 		get_tree().remove_meta(CampSave.RESTORE_META)
 	_sync_region_gate()
 	_spawn_enemies()
 	_play_level_music()
 	_build_hud()
+	var thought_layer := get_node_or_null("HunterThoughts") as TileMapLayer
+	if thought_layer != null:
+		thought_layer.hide()
+		for cell in thought_layer.get_used_cells():
+			var tile := thought_layer.get_cell_tile_data(cell)
+			var point := thought_layer.to_global(thought_layer.map_to_local(cell))
+			hunter_thoughts[point] = tile.get_custom_data("dialogue_cue")
 	if stage > 0:
 		return
 	match region:
 		Campaign.Region.TEMPLE:
-			_notice("前世的記憶停在墜落那一刻。神殿深處也許有回家的線索。", 5.0)
+			if restoring_camp:
+				heard_hunter_thoughts["awakening"] = true
 		Campaign.Region.CORRIDOR:
 			_notice("暗水道的石閘需要光。留意石蟹舉起的提燈。", 5.0)
 		Campaign.Region.COURT:
@@ -287,6 +300,8 @@ func _physics_process(delta: float) -> void:
 		_equip_next_soul()
 	if Input.is_action_just_pressed("hunt_interact") and Engine.get_physics_frames() > camp_closed_frame:
 		_interact()
+		return
+	_check_hunter_thoughts()
 
 
 func _input(event: InputEvent) -> void:
@@ -792,15 +807,33 @@ func _near_npc(door: Door) -> TileData:
 
 
 func _open_npc_dialogue(cue: String) -> void:
-	if hunter.health <= 0 or is_instance_valid(npc_balloon) or not NPC_DIALOGUE.cues.has(cue):
+	_open_dialogue(NPC_DIALOGUE, cue)
+
+
+func _check_hunter_thoughts() -> void:
+	if hunter_thoughts.is_empty() or hunter.door_action or not hunter.is_on_floor():
 		return
+	for point in hunter_thoughts:
+		var cue := hunter_thoughts[point]
+		if heard_hunter_thoughts.has(cue):
+			continue
+		if hunter.global_position.distance_to(point) <= HUNTER_THOUGHT_RADIUS:
+			if _open_dialogue(HUNTER_DIALOGUE, cue):
+				heard_hunter_thoughts[cue] = true
+				return
+
+
+func _open_dialogue(resource: DialogueResource, cue: String) -> bool:
+	if hunter.health <= 0 or is_instance_valid(npc_balloon) or not resource.cues.has(cue):
+		return false
 	_set_world_locked(true)
 	npc_balloon = Engine.get_singleton("DialogueManager").show_dialogue_balloon_scene(
-		NPC_DIALOGUE_BALLOON, NPC_DIALOGUE, cue, [self])
-	npc_balloon.tree_exited.connect(_close_npc_dialogue, CONNECT_ONE_SHOT)
+		NPC_DIALOGUE_BALLOON, resource, cue, [self])
+	npc_balloon.tree_exited.connect(_close_dialogue, CONNECT_ONE_SHOT)
+	return true
 
 
-func _close_npc_dialogue() -> void:
+func _close_dialogue() -> void:
 	npc_balloon = null
 	if is_inside_tree() and is_instance_valid(hunter) and not (restarting or transitioning or completed):
 		_set_world_locked(false)

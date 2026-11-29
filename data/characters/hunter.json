@@ -6,7 +6,7 @@
   "attack_buffer": 0.22,
   "blade_chain_window": 0.46,
   "short_blades": [
-    "hunter_knife",
+	"hunter_knife",
     "fang_dagger"
   ],
   "land_duration": 0.15,

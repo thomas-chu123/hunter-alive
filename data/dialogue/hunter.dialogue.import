@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://3adyv8a5k27g"
+path="res://.godot/imported/hunter.dialogue-6a2ac41c6c4592f0964b051539bdeebb.tres"
+
+[deps]
+
+source_file="res://data/dialogue/hunter.dialogue"
+dest_files=["res://.godot/imported/hunter.dialogue-6a2ac41c6c4592f0964b051539bdeebb.tres"]
+
+[params]
+
+defaults=true

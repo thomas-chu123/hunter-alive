@@ -1,0 +1,34 @@
+[gd_resource type="TileSet" format=3 uid="uid://b5gpot2gdb4vq"]
+
+[ext_resource type="Texture2D" uid="uid://pw4rdb4k6o18" path="res://data/dialogue/hunter_thoughts.png" id="icons"]
+
+[sub_resource type="TileMapPattern" id="awakening"]
+resource_name = "甦醒"
+tile_data = PackedInt32Array(0, 0, 0)
+
+[sub_resource type="TileMapPattern" id="stone_passage"]
+resource_name = "石道"
+tile_data = PackedInt32Array(0, 65536, 0)
+
+[sub_resource type="TileMapPattern" id="temple_overlook"]
+resource_name = "高台"
+tile_data = PackedInt32Array(0, 131072, 0)
+
+[sub_resource type="TileSetAtlasSource" id="Atlas"]
+texture = ExtResource("icons")
+texture_region_size = Vector2i(20, 20)
+0:0/0 = 0
+0:0/0/custom_data_0 = "awakening"
+1:0/0 = 0
+1:0/0/custom_data_0 = "stone_passage"
+2:0/0 = 0
+2:0/0/custom_data_0 = "temple_overlook"
+
+[resource]
+tile_size = Vector2i(10, 10)
+custom_data_layer_0/name = "dialogue_cue"
+custom_data_layer_0/type = 4
+sources/0 = SubResource("Atlas")
+pattern_0 = SubResource("awakening")
+pattern_1 = SubResource("stone_passage")
+pattern_2 = SubResource("temple_overlook")
