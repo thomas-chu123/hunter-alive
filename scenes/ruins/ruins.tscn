@@ -11,6 +11,7 @@
 [ext_resource type="TileSet" path="res://assets/monster/monster_tileset.tres" id="monster_tileset"]
 
 [node name="Ruins" type="Node2D" unique_id=813475917]
+metadata/weather_environment = "outdoor"
 script = ExtResource("1_ruins")
 
 [node name="Backdrop" type="CanvasLayer" parent="." unique_id=1115833901]

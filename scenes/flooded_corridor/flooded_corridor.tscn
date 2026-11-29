@@ -19,6 +19,7 @@ gradient = SubResource("DarknessGradient")
 width = 256
 
 [node name="FloodedCorridor" type="Node2D" unique_id=964541271]
+metadata/weather_environment = "indoor"
 script = ExtResource("ruins")
 region = 1
 
@@ -30,6 +31,13 @@ position = Vector2(-110, 0)
 scale = Vector2(1.6500922, 1.2500001)
 texture = ExtResource("background")
 centered = false
+
+[node name="ExteriorArch" type="Control" parent="Backdrop/Temple" groups=["weather_windows"]]
+offset_left = 649.0
+offset_top = 283.0
+offset_right = 728.0
+offset_bottom = 445.0
+mouse_filter = 2
 
 [node name="Landscape" type="Node2D" parent="." unique_id=1757171043]
 script = ExtResource("landscape")

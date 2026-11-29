@@ -11,6 +11,7 @@
 [ext_resource type="TileSet" uid="uid://con8hl5nkiqgu" path="res://assets/environment/common/terrain/terrain_tileset.tres" id="terrain_tileset"]
 
 [node name="BuriedCourt" type="Node2D" unique_id=720679976]
+metadata/weather_environment = "indoor"
 script = ExtResource("ruins")
 region = 2
 

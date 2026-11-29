@@ -11,6 +11,7 @@
 [ext_resource type="TileSet" path="res://assets/monster/monster_tileset.tres" id="monster_tileset"]
 
 [node name="VolcanicCaldera" type="Node2D" unique_id=900000001]
+metadata/weather_environment = "outdoor"
 script = ExtResource("1_ruins")
 region = 3
 
