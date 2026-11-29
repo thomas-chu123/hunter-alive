@@ -19,7 +19,7 @@ func run() -> void:
 	var rules_complete := true
 	for id in stages:
 		var rules: Dictionary = stages[id]
-		rules_complete = rules_complete and rules.has("weather_enable") and float(rules.weather_enable) in [0.0, 1.0]
+		rules_complete = rules_complete and rules.get("inside") in [0.0, 1.0] and rules.has("weather_enable") and float(rules.weather_enable) in [0.0, 1.0]
 		for effect in Weather.EFFECTS:
 			rules_complete = rules_complete and rules.has(effect) and float(rules[effect]) in [0.0, 1.0, 2.0, 3.0]
 	check(stages.size() == 26 and rules_complete, "26 scenes declare valid weather settings")
@@ -33,6 +33,7 @@ func run() -> void:
 	await scene_changed
 	await process_frame
 	await process_frame
+	check(current_scene.has_node("Sunlight") and not current_scene.has_node("FloorVisibility"), "outdoor storm retains sunlight and open visibility")
 	var outdoor := weather.views[0]
 	check(outdoor.rain == 1.0 / 3.0 and outdoor.storm == 2.0 / 3.0 and outdoor.wind == 2.0 / 3.0
 		and outdoor.snow == 1.0 and not outdoor.sun, "outdoor scene combines independent effect intensities")
@@ -71,6 +72,7 @@ func run() -> void:
 	check(weather.bolt.is_empty() and weather.thunder_in < 0 and not weather.players[2].playing and not weather.players[0].playing
 		and weather.players[4].playing, "scene change resets previous weather and audio")
 
+	check(not current_scene.has_node("Sunlight"), "indoor scene uses local emitters")
 	stages.ruins.rain = 3
 	change_scene_to_file("res://scenes/ruins/ruins.tscn")
 	await scene_changed

@@ -196,7 +196,7 @@ func _ready() -> void:
 	camera.position_smoothing_speed = presentation.camera_smoothing
 	hunter.add_child(camera)
 	camera.reset_smoothing()
-	if stage > 0 and stage < Campaign.BOSS_STAGE:
+	if stage > 0 and stage < Campaign.BOSS_STAGE and rules_for_scene().get("inside", 0) == 1:
 		var terrain: TileMapLayer = $Landscape/Terrain
 		var ground_y := to_global(Vector2(0, Landscape.FLOOR_Y)).y
 		var floor_visibility := FloorVisibility.new(terrain, hunter, level_width, ground_y)
@@ -232,8 +232,7 @@ func _set_up_lighting() -> void:
 	ambient.name = "AmbientLight"
 	var rgb: Array = presentation.ambient_rgb
 	var base_color := Color(rgb[0], rgb[1], rgb[2])
-	var scene_id := scene_file_path.get_file().get_basename()
-	var rules: Dictionary = stage_rules.stages.get(scene_id, {})
+	var rules := rules_for_scene()
 	var configured_brightness: Variant = rules.get("ambient_brightness", 33)
 	var brightness := 33.0
 	if configured_brightness is float or configured_brightness is int:
@@ -247,15 +246,9 @@ func _set_up_lighting() -> void:
 	# The parallax backdrop draws on its own canvas, outside the world lighting.
 	background.self_modulate = ambient.color
 
-	var nearby_light := PointLight2D.new()
-	nearby_light.name = "NearbyLight"
-	nearby_light.position.y = -24.0
-	nearby_light.color = Color(1.0, 0.93, 0.80)
-	nearby_light.energy = 0.9
-	nearby_light.texture = SOFT_LIGHT
-	nearby_light.texture_scale = 1.35
-	nearby_light.shadow_enabled = true
-	hunter.add_child(nearby_light)
+
+func rules_for_scene() -> Dictionary:
+	return stage_rules.stages.get(scene_file_path.get_file().get_basename(), {})
 
 
 func _process(delta: float) -> void:

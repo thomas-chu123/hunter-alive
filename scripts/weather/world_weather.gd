@@ -58,12 +58,14 @@ func bind_scene(current: Node) -> void:
 	indoor = false
 	for player in players:
 		player.stop()
-	if not scene or not scene.has_meta("weather_environment"):
+	if not scene:
 		return
 
-	indoor = scene.get_meta("weather_environment") == "indoor"
 	var scene_id := scene.scene_file_path.get_file().get_basename()
 	var rules: Dictionary = Config.read("campaign/stage_rules").stages.get(scene_id, {})
+	if rules.is_empty():
+		return
+	indoor = rules.get("inside", 0) == 1
 	var enabled: bool = rules.get("weather_enable") == 1
 	if enabled:
 		for i in EFFECTS.size():
@@ -82,8 +84,8 @@ func bind_scene(current: Node) -> void:
 		layer.layer = 1
 		scene.add_child(layer)
 		make_view(layer)
-	if not enabled:
-		views[0].sun = true
+	if not indoor:
+		views[0].sun = not enabled
 		var sunlight := DirectionalLight2D.new()
 		sunlight.name = "Sunlight"
 		sunlight.rotation_degrees = 55

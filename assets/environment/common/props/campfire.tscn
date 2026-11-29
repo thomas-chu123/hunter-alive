@@ -2,6 +2,8 @@
 
 [ext_resource type="Texture2D" uid="uid://ds6srd382bdhf" path="res://assets/environment/common/props/brazier.png" id="texture"]
 
+[ext_resource type="Texture2D" path="res://assets/environment/common/props/soft_light.tres" id="light"]
+
 [node name="Campfire" type="Node2D" unique_id=863604045 groups=["campfire"]]
 
 [node name="Sprite" type="Sprite2D" parent="." unique_id=1882375057]
@@ -9,3 +11,9 @@ position = Vector2(-33.077274, -57)
 scale = Vector2(0.17272727, 0.17272727)
 texture = ExtResource("texture")
 centered = false
+
+[node name="Light" type="PointLight2D" parent="."]
+position = Vector2(0, -36)
+texture = ExtResource("light")
+color = Color(1, 0.74, 0.44, 1)
+shadow_enabled = true

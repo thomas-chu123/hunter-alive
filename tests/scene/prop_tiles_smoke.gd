@@ -223,9 +223,12 @@ func check_seeded_braziers() -> void:
 		var landscape := level.get_node("Landscape") as Ruins.Landscape
 		var props := landscape.get_node("Props") as TileMapLayer
 		var authored_cells := props.get_used_cells()
+		var authored_braziers := props.get_used_cells_by_id(0, Vector2i.ZERO, Ruins.Landscape.BRAZIER_TILE_ID)
 		random.seed = placement_seed
 		landscape.place_braziers(Ruins.STAGE_WIDTH, random)
 		var cells := props.get_used_cells_by_id(0, Vector2i.ZERO, Ruins.Landscape.BRAZIER_TILE_ID)
+		for cell in authored_braziers:
+			cells.erase(cell)
 		cells.sort()
 		layouts.append(cells)
 		check(not cells.is_empty() and cells.all(func(cell: Vector2i) -> bool: return cell not in authored_cells),
@@ -241,8 +244,9 @@ func check_lighting(level: Ruins) -> void:
 	var ambient_luminance := ambient.color.get_luminance() if ambient != null else 0.0
 	check(ambient_luminance >= 0.28 and ambient_luminance <= 0.38 and level.background.self_modulate == ambient.color
 		and level.health_hearts.get_canvas() != ambient.get_canvas(), "%s uses moderate ambient light with a separate HUD canvas" % path)
-	check(nearby != null and nearby.enabled and nearby.shadow_enabled and nearby.texture != null and nearby.energy > 0
-		and nearby.texture.get_width() * nearby.texture_scale < 400.0, "%s lights a small area around the hunter and casts terrain shadows" % path)
+	check(nearby == null, "%s uses scene light sources" % path)
+	for campfire in level.landscape.campfires:
+		check(campfire.get_node_or_null("Light") is PointLight2D, "%s campfire emits light" % path)
 
 	var props := level.landscape.get_node("Props") as TileMapLayer
 	var terrain := level.landscape.get_node("Terrain") as TileMapLayer
@@ -265,8 +269,8 @@ func check_lighting(level: Ruins) -> void:
 func check_floor_visibility(level: Ruins) -> void:
 	var path := level.scene_file_path.get_file()
 	var visibility := level.get_node_or_null("FloorVisibility") as Ruins.FloorVisibility
-	if level.stage == Campaign.BOSS_STAGE:
-		check(visibility == null, "%s leaves the single-floor arena open" % path)
+	if level.stage == Campaign.BOSS_STAGE or level.rules_for_scene().inside == 0:
+		check(visibility == null, "%s leaves the view open" % path)
 		return
 	check(visibility != null and visibility.visible_band(500.0) == Vector2(300.0, 560.0)
 		and visibility.visible_band(459.0) == Vector2(300.0, 560.0),
