@@ -77,8 +77,8 @@ func place_braziers(level_width: float, random: RandomNumberGenerator) -> void:
 		if candidates.is_empty():
 			continue
 		var foot: Vector2 = candidates[random.randi_range(0, candidates.size() - 1)]
-		var cell := props.local_to_map(props.to_local(to_global(foot)))
-		props.set_cell(cell, 0, Vector2i.ZERO, BRAZIER_TILE_ID)
+		var brazier_cell := props.local_to_map(props.to_local(to_global(foot)))
+		props.set_cell(brazier_cell, 0, Vector2i.ZERO, BRAZIER_TILE_ID)
 		last_x = foot.x
 
 

@@ -245,7 +245,7 @@ func _nearby_climb_prop(direction: float) -> ClimbableProp:
 	query.collision_mask = ClimbableProp.DETECTION_LAYER
 	query.collide_with_areas = true
 	query.collide_with_bodies = false
-	var best: ClimbableProp
+	var best: ClimbableProp = null
 	for hit in get_world_2d().direct_space_state.intersect_point(query):
 		var candidate := hit.collider as ClimbableProp
 		if candidate == null:

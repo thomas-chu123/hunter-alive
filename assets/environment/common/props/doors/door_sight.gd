@@ -11,7 +11,6 @@ func project(eye_world: Vector2, start_depth: float = 0.0) -> void:
 	visible = eye.x < bounds.position.x or eye.x > bounds.end.x
 	if not visible:
 		return
-	var away := -signf(eye.x)
 	var upper := Vector2(0.0, bounds.position.y)
 	var lower := Vector2(0.0, bounds.end.y)
 	# Start at the post's center so its lit side remains visible.

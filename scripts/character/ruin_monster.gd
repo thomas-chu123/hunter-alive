@@ -164,11 +164,11 @@ func _ready() -> void:
 		var width: float = Bestiary.rules.tiers.outline_width_px
 		group.fit_margin = width + 1.0
 		group.clear_margin = width + 1.0
-		var material := ShaderMaterial.new()
-		material.shader = preload("res://scripts/effects/monster_outline.gdshader")
-		material.set_shader_parameter("outline_color", Color(str(outline)))
-		material.set_shader_parameter("width_px", width)
-		group.material = material
+		var outline_material := ShaderMaterial.new()
+		outline_material.shader = preload("res://scripts/effects/monster_outline.gdshader")
+		outline_material.set_shader_parameter("outline_color", Color(str(outline)))
+		outline_material.set_shader_parameter("width_px", width)
+		group.material = outline_material
 		add_child(group)
 		actor_art.show_behind_parent = false
 		group.add_child(actor_art)

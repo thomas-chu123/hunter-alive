@@ -3,6 +3,8 @@ extends Node
 # 天氣系統主控制器
 # 負責管理天氣數據的變化與應用
 
+const Config := preload("res://scripts/game/config_table.gd")
+
 signal weather_changed(weather_data)
 
 # 天氣數據結構
@@ -23,6 +25,9 @@ class WeatherData:
 		lightning = l
 		sun = su
 
+	func copy() -> WeatherData:
+		return WeatherData.new(rain, storm, wind, snow, lightning, sun)
+
 # 目前的天氣狀態
 var current_weather: WeatherData = WeatherData.new()
 # 預設天氣值
@@ -42,8 +47,10 @@ func _ready():
 
 func set_default_weather():
 	# 重設為預設天氣狀態
-	current_weather = default_weather.duplicate()
-	target_weather = default_weather.duplicate()
+	transition_time = 0.0
+	elapsed_transition = 0.0
+	current_weather = default_weather.copy()
+	target_weather = default_weather.copy()
 
 	# 通知天氣變化
 	emit_signal("weather_changed", current_weather)
@@ -51,9 +58,8 @@ func set_default_weather():
 func set_weather(rain: float = 0.0, storm: float = 0.0, wind: float = 0.0, snow: float = 0.0, lightning: float = 0.0, sun: bool = true):
 	# 開始天氣過渡
 	target_weather = WeatherData.new(rain, storm, wind, snow, lightning, sun)
-	if target_weather != current_weather:
-		transition_time = 2.0  # 2秒過渡時間
-		elapsed_transition = 0.0
+	transition_time = 2.0
+	elapsed_transition = 0.0
 
 func set_weather_from_stage(stage_name: String):
 	# 嘗試從關卡規則中加載天氣數據
@@ -86,35 +92,17 @@ func set_weather_from_stage(stage_name: String):
 		set_default_weather()
 
 func load_stage_rules() -> Dictionary:
-	# 加載階段規則文件
-	var file_path = "res://data/campaign/stage_rules.json"
-	var file = FileAccess.open(file_path, FileAccess.READ)
-
-	if file == null:
-		push_warning("Could not open stage rules file: " + file_path)
-		return {}
-
-	var json_str = file.get_as_text()
-	file.close()
-
-	# 解析JSON
-	var json = JSON.new()
-	var err = json.parse_string(json_str)
-
-	if err != OK:
-		push_warning("Error parsing stage rules JSON: " + str(err))
-		return {}
-
-	return json.data
+	return Config.read("campaign/stage_rules")
 
 func _process(delta):
 	# 更新天氣過渡
-	if target_weather != current_weather:
+	if transition_time > 0.0:
 		elapsed_transition += delta
 
 		if elapsed_transition >= transition_time:
 			# 過渡完成
-			current_weather = target_weather.duplicate()
+			transition_time = 0.0
+			current_weather = target_weather.copy()
 			emit_signal("weather_changed", current_weather)
 		else:
 			# 插值過渡
@@ -134,7 +122,7 @@ func _process(delta):
 			emit_signal("weather_changed", current_weather)
 
 func get_current_weather() -> WeatherData:
-	return current_weather.duplicate()
+	return current_weather.copy()
 
 func set_weather_view(view: Control) -> void:
 	weather_view = view
