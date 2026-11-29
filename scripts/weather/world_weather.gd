@@ -1,135 +1,140 @@
 extends Node
 
-const View := preload("res://scripts/weather/weather_view.gd")
-const Config := preload("res://scripts/game/config_table.gd")
-const EFFECTS := ["rain", "storm", "ligthning", "windy", "snow"]
-const SOUNDS := ["rain", "wind", "thunder", "wind", "wind"]
-const PITCH := [1.0, 0.68, 1.0, 1.2, 1.65]
+# 天氣系統主控制器
+# 負責管理天氣數據的變化與應用
 
-var rng := RandomNumberGenerator.new()
-var scene: Node
-var views: Array[Control] = []
-var players: Array[AudioStreamPlayer] = []
-var levels: Array[float] = []
-var indoor := false
-var bolt := PackedVector2Array()
-var bolt_age := View.BOLT_DURATION
-var thunder_in := -1.0
-var strike_in := 0.0
+signal weather_changed(weather_data)
 
+# 天氣數據結構
+class WeatherData:
+	var rain: float = 0.0
+	var storm: float = 0.0
+	var wind: float = 0.0
+	var snow: float = 0.0
+	var lightning: float = 0.0
+	var sun: bool = true
 
-func _ready() -> void:
-	for i in EFFECTS.size():
-		var player := AudioStreamPlayer.new()
-		var stream := load("res://assets/audio/weather/%s.wav" % SOUNDS[i]).duplicate() as AudioStreamWAV
-		if EFFECTS[i] != "ligthning":
-			stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-			stream.loop_end = roundi(stream.get_length() * stream.mix_rate)
-		player.stream = stream
-		player.pitch_scale = PITCH[i]
-		add_child(player)
-		players.append(player)
-		levels.append(0.0)
+	# 初始化天氣数据
+	func _init(r: float = 0.0, s: float = 0.0, w: float = 0.0, sn: float = 0.0, l: float = 0.0, su: bool = true):
+		rain = r
+		storm = s
+		wind = w
+		snow = sn
+		lightning = l
+		sun = su
 
+# 目前的天氣狀態
+var current_weather: WeatherData = WeatherData.new()
+# 預設天氣值
+var default_weather: WeatherData = WeatherData.new()
 
-func intensity(value: Variant) -> float:
-	if value is int or value is float:
-		if value == 1 or value == 2 or value == 3:
-			return float(value) / 3.0
-	return 0.0
+# 跟蹤天氣變化
+var target_weather: WeatherData = WeatherData.new()
+var transition_time: float = 0.0
+var elapsed_transition: float = 0.0
 
+# 參考對應的視覺組件
+var weather_view: Control = null
 
-func make_view(host: Node) -> void:
-	var view := View.new()
-	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	view.clip_contents = true
-	host.add_child(view)
-	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	views.append(view)
+func _ready():
+	# 初始化為晴天
+	set_default_weather()
 
+func set_default_weather():
+	# 重設為預設天氣狀態
+	current_weather = default_weather.duplicate()
+	target_weather = default_weather.duplicate()
 
-func bind_scene(current: Node) -> void:
-	scene = current
-	views.clear()
-	levels.fill(0.0)
-	bolt.clear()
-	bolt_age = View.BOLT_DURATION
-	thunder_in = -1.0
-	indoor = false
-	for player in players:
-		player.stop()
-	if not scene:
-		return
+	# 通知天氣變化
+	emit_signal("weather_changed", current_weather)
 
-	var scene_id := scene.scene_file_path.get_file().get_basename()
-	var rules: Dictionary = Config.read("campaign/stage_rules").stages.get(scene_id, {})
-	if rules.is_empty():
-		return
-	indoor = rules.get("inside", 0) == 1
-	var enabled: bool = rules.get("weather_enable") == 1
-	if enabled:
-		for i in EFFECTS.size():
-			levels[i] = intensity(rules.get(EFFECTS[i]))
-			players[i].volume_db = linear_to_db(maxf(0.0001, levels[i] * (0.10 if indoor else 0.36)))
-			if levels[i] > 0 and EFFECTS[i] != "ligthning":
-				players[i].play()
-		strike_in = strike_interval()
+func set_weather(rain: float = 0.0, storm: float = 0.0, wind: float = 0.0, snow: float = 0.0, lightning: float = 0.0, sun: bool = true):
+	# 開始天氣過渡
+	target_weather = WeatherData.new(rain, storm, wind, snow, lightning, sun)
+	if target_weather != current_weather:
+		transition_time = 2.0  # 2秒過渡時間
+		elapsed_transition = 0.0
 
-	if enabled and indoor:
-		for window in get_tree().get_nodes_in_group("weather_windows"):
-			if window is Control and scene.is_ancestor_of(window):
-				make_view(window)
-	if views.is_empty():
-		var layer := CanvasLayer.new()
-		layer.layer = 1
-		scene.add_child(layer)
-		make_view(layer)
-	if not indoor:
-		views[0].sun = not enabled
-		var sunlight := DirectionalLight2D.new()
-		sunlight.name = "Sunlight"
-		sunlight.rotation_degrees = 55
-		sunlight.energy = 0.28
-		sunlight.color = Color(1.0, 0.89, 0.68)
-		scene.add_child(sunlight)
+func set_weather_from_stage(stage_name: String):
+	# 嘗試從關卡規則中加載天氣數據
+	var stage_rules = load_stage_rules()
 
+	if stage_rules.has("stages") and stage_rules.stages.has(stage_name):
+		# 從關卡規則中獲得天氣設置
+		var stage_data = stage_rules.stages[stage_name]
 
-func strike_interval() -> float:
-	return rng.randf_range(8.0, 15.0) / maxf(levels[2], 1.0 / 3.0)
+		if stage_data.has("weather_enable") and stage_data.weather_enable > 0:
+			# 設定關卡天氣參數
+			var rain = stage_data.get("rain", 0.0)
+			var storm = stage_data.get("storm", 0.0)
+			var wind = stage_data.get("windy", 0.0)  # 風力
+			var snow = stage_data.get("snow", 0.0)
+			var lightning = stage_data.get("ligthning", 0.0)  # 潮濕
+			var sun = !stage_data.get("inside", 0)  # 室內不影響日光
 
+			# 給出警告以避免潛在的誤拼
+			if "ligthning" in stage_data:
+				push_warning("Found deprecated 'ligthning' in stage rules, please use 'lightning'")
 
-func _process(delta: float) -> void:
-	var current := get_tree().current_scene
-	if current != scene or (current == null and not views.is_empty()):
-		bind_scene(current)
-	if views.is_empty():
-		return
-	bolt_age = minf(bolt_age + delta, View.BOLT_DURATION)
-	if levels[2] > 0:
-		if thunder_in >= 0:
-			thunder_in -= delta
-			if thunder_in < 0:
-				players[2].play()
-		strike_in -= delta
-		if strike_in <= 0:
-			bolt.clear()
-			var x := rng.randf_range(0.24, 0.76)
-			bolt.append(Vector2(x, 0.0))
-			for i in range(1, 10):
-				x = clampf(x + rng.randf_range(-0.085, 0.085), 0.12, 0.88)
-				bolt.append(Vector2(x, i / 10.0))
-			bolt_age = 0.0
-			thunder_in = View.BOLT_TRAVEL + rng.randf_range(0.4, 1.4)
-			strike_in = strike_interval()
-	for view in views:
-		if view.sun:
-			continue
-		view.rain = levels[0]
-		view.storm = levels[1]
-		view.wind = levels[3]
-		view.snow = levels[4]
-		view.bolt = bolt
-		view.bolt_age = bolt_age
-		view.lightning = levels[2]
-		view.elapsed += delta
-		view.queue_redraw()
+			# 如果天氣設置啟用，設定天氣
+			set_weather(rain, storm, wind, snow, lightning, sun)
+		else:
+			# 若天氣未啟用，恢復預設天氣
+			set_default_weather()
+	else:
+		# 關卡不存在，恢復預設天氣
+		set_default_weather()
+
+func load_stage_rules() -> Dictionary:
+	# 加載階段規則文件
+	var file_path = "res://data/campaign/stage_rules.json"
+	var file = FileAccess.open(file_path, FileAccess.READ)
+
+	if file == null:
+		push_warning("Could not open stage rules file: " + file_path)
+		return {}
+
+	var json_str = file.get_as_text()
+	file.close()
+
+	# 解析JSON
+	var json = JSON.new()
+	var err = json.parse_string(json_str)
+
+	if err != OK:
+		push_warning("Error parsing stage rules JSON: " + str(err))
+		return {}
+
+	return json.data
+
+func _process(delta):
+	# 更新天氣過渡
+	if target_weather != current_weather:
+		elapsed_transition += delta
+
+		if elapsed_transition >= transition_time:
+			# 過渡完成
+			current_weather = target_weather.duplicate()
+			emit_signal("weather_changed", current_weather)
+		else:
+			# 插值過渡
+			var ratio = elapsed_transition / transition_time
+
+			# 線性插值所有天氣參數
+			for prop in ["rain", "storm", "wind", "snow", "lightning"]:
+				var current_val = current_weather.get(prop)
+				var target_val = target_weather.get(prop)
+				current_weather.set(prop, lerp(current_val, target_val, ratio))
+
+			# 預處理太陽狀態
+			if target_weather.sun != current_weather.sun:
+				current_weather.sun = target_weather.sun
+
+			# 通知天氣變更
+			emit_signal("weather_changed", current_weather)
+
+func get_current_weather() -> WeatherData:
+	return current_weather.duplicate()
+
+func set_weather_view(view: Control) -> void:
+	weather_view = view

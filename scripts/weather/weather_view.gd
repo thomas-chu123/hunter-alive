@@ -13,6 +13,14 @@ var bolt_age := BOLT_DURATION
 var lightning := 0.0
 var elapsed := 0.0
 
+# 天氣系統引用
+var weather_system: Node = null
+
+func _ready():
+	# 啟動天氣監聽器
+	if get_tree().has_signal("weather_changed"):
+		connect("weather_changed", self, "_on_weather_changed")
+
 func _draw() -> void:
 	if size.x <= 0 or size.y <= 0:
 		return
@@ -46,6 +54,19 @@ func _draw() -> void:
 	if bolt_age < BOLT_DURATION:
 		_draw_lightning()
 
+func _process(delta):
+	elapsed += delta
+	bolt_age += delta
+	if bolt_age >= BOLT_DURATION:
+		bolt_age = 0.0
+		_generate_lightning()
+
+func _generate_lightning() -> void:
+	# 生成閃電
+	bolt = PackedVector2Array()
+	for i in 10:
+		var point := Vector2(randf(), randf())
+		bolt.append(point)
 
 func _draw_lightning() -> void:
 	var fade := 1.0 - clampf((bolt_age - BOLT_TRAVEL) / (BOLT_DURATION - BOLT_TRAVEL), 0.0, 1.0)
@@ -58,3 +79,12 @@ func _draw_lightning() -> void:
 		var width := lerpf(1.5, 3.5, lightning)
 		draw_line(start, tip, Color(0.56, 0.73, 1.0, 0.65 * fade), width * 3.0, true)
 		draw_line(start, tip, Color(0.94, 0.97, 1.0, fade), width, true)
+
+func _on_weather_changed(weather_data):
+	# 接收天氣變更事件
+	sun = weather_data.sun
+	storm = weather_data.storm
+	wind = weather_data.wind
+	rain = weather_data.rain
+	snow = weather_data.snow
+	lightning = weather_data.lightning

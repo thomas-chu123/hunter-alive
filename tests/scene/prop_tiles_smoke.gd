@@ -269,6 +269,8 @@ func check_lighting(level: Ruins) -> void:
 func check_floor_visibility(level: Ruins) -> void:
 	var path := level.scene_file_path.get_file()
 	var visibility := level.get_node_or_null("FloorVisibility") as Ruins.FloorVisibility
+	if path == "ruins_1.tscn":
+		check(visibility != null, "temple vault keeps its indoor floor mask")
 	if level.stage == Campaign.BOSS_STAGE or level.rules_for_scene().inside == 0:
 		check(visibility == null, "%s leaves the view open" % path)
 		return
