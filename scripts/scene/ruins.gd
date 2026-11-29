@@ -76,6 +76,7 @@ var preferred_weapons: Dictionary = {}
 var next_item_uid := 1
 @export_enum("Temple", "Flooded Corridor", "Buried Court", "Volcanic Caldera") var region := 0
 @export_range(0, 5) var stage := 0
+@export var auto_place_braziers := true
 
 var guardian_felled := false
 var boss: Monster
@@ -167,7 +168,7 @@ func _ready() -> void:
 	presentation.merge(Campaign.regions[region].get("presentation", {}), true)
 	landscape.brazier_spacing = presentation.brazier_spacing
 	landscape.brazier_min_gap = presentation.brazier_min_gap
-	landscape.initialize_props(level_width)
+	landscape.initialize_props(level_width, auto_place_braziers)
 	_resize_backdrop()
 	get_viewport().size_changed.connect(_resize_backdrop)
 

@@ -33,10 +33,11 @@ func _ready() -> void:
 	add_child(effects)
 
 
-func initialize_props(level_width: float) -> void:
-	var random := RandomNumberGenerator.new()
-	random.randomize()
-	place_braziers(level_width, random)
+func initialize_props(level_width: float, auto_place_braziers := true) -> void:
+	if auto_place_braziers:
+		var random := RandomNumberGenerator.new()
+		random.randomize()
+		place_braziers(level_width, random)
 	for child in get_children():
 		if child is TileMapLayer and child.is_in_group("prop_tiles"):
 			_collect_props(child)

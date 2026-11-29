@@ -27,6 +27,7 @@ func run() -> void:
 	await check_landing_tiles()
 	check_brazier_art()
 	check_seeded_braziers()
+	await check_entry_braziers()
 	for region in Campaign.SCENES.size():
 		change_scene_to_file(Campaign.SCENES[region])
 		await scene_changed
@@ -203,6 +204,14 @@ func check_brazier_art() -> void:
 		"the standing brazier has four flame frames and a wider point light")
 	brazier.free()
 	campfire.free()
+
+
+func check_entry_braziers() -> void:
+	change_scene_to_file("res://scenes/ruins/entry_level.tscn")
+	await scene_changed
+	var props := current_scene.get_node("Landscape/Props") as TileMapLayer
+	check(props.get_used_cells_by_id(0, Vector2i.ZERO, Ruins.Landscape.BRAZIER_TILE_ID).is_empty(),
+		"entry_level does not generate brazier tiles")
 
 
 func check_seeded_braziers() -> void:
