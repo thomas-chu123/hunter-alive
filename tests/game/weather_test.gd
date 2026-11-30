@@ -24,7 +24,9 @@ func run() -> void:
 	weather.set_weather(0.5, 0.3, 0.2, 0.1, 0.05, false)
 	weather._process(1.0)
 	check(is_equal_approx(weather.current_weather.rain, 0.25), "transition interpolates")
-	weather._process(1.0)
+	weather._process(0.5)
+	check(is_equal_approx(weather.current_weather.rain, 0.375), "transition remains linear across successive frames")
+	weather._process(0.5)
 	var result = weather.get_current_weather()
 	check(result.rain == 0.5 and result.storm == 0.3 and result.wind == 0.2 and result.snow == 0.1 and result.lightning == 0.05 and not result.sun, "all weather fields survive transition completion")
 	var completed_changes := changes

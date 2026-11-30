@@ -6,6 +6,7 @@ const HUNTER_VIEW_HEIGHT := 24.0
 var _hunter: Node2D
 var _floor_surfaces := PackedFloat32Array()
 var _slab_height: float
+var _ground_y: float
 var _above := ColorRect.new()
 var _below := ColorRect.new()
 
@@ -13,8 +14,10 @@ var _below := ColorRect.new()
 func _init(terrain: TileMapLayer, hunter: Node2D, level_width: float, ground_y: float) -> void:
 	layer = 1
 	_hunter = hunter
+	_ground_y = ground_y
 	var tile_size := terrain.tile_set.tile_size
-	_slab_height = tile_size.y
+	var tile_width := absf(terrain.global_transform.basis_xform(Vector2(tile_size.x, 0)).x)
+	_slab_height = absf(terrain.global_transform.basis_xform(Vector2(0, tile_size.y)).y)
 	var tiles_per_row := {}
 	for cell in terrain.get_used_cells():
 		var tile := terrain.get_cell_tile_data(cell)
@@ -23,10 +26,9 @@ func _init(terrain: TileMapLayer, hunter: Node2D, level_width: float, ground_y: 
 
 	# The broad exposed rows are full floors. Short ledges between them are steps.
 	for row: int in tiles_per_row:
-		if terrain.to_global(terrain.map_to_local(Vector2i(0, row))).y < ground_y and tiles_per_row[row] * tile_size.x > level_width * 0.5:
+		if terrain.to_global(terrain.map_to_local(Vector2i(0, row))).y < ground_y and tiles_per_row[row] * tile_width > level_width * 0.5:
 			var center := terrain.map_to_local(Vector2i(0, row))
-			_floor_surfaces.append(terrain.to_global(center - Vector2(0, _slab_height / 2.0)).y)
-	_floor_surfaces.append(ground_y)
+			_floor_surfaces.append(terrain.to_global(center - Vector2(0, tile_size.y / 2.0)).y)
 	_floor_surfaces.sort()
 
 
@@ -49,7 +51,8 @@ func visible_band(world_y: float) -> Vector2:
 		if world_y < floor_y:
 			return Vector2(ceiling, floor_y + _slab_height)
 		ceiling = floor_y
-	return Vector2(ceiling, INF)
+	# Keep the lowest room selected during falls through gaps in its floor.
+	return Vector2(ceiling, _ground_y + _slab_height)
 
 
 func _update_masks() -> void:

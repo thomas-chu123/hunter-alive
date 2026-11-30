@@ -85,7 +85,7 @@ func run() -> void:
 	var entry := current_scene as Ruins
 	var entry_ambient := entry.get_node("AmbientLight") as CanvasModulate
 	var rgb: Array = entry.presentation.ambient_rgb
-	var minimum_color := Color.BLACK.lerp(Color(rgb[0], rgb[1], rgb[2]), 1.0 / 33.0)
+	var minimum_color := Color.BLACK.lerp(Color(rgb[0], rgb[1], rgb[2]).lerp(Color("#fff4e1"), 0.35), 1.0 / 33.0)
 	check(entry_ambient.color.is_equal_approx(minimum_color)
 		and entry.background.self_modulate == entry_ambient.color,
 		"ruins entry brightness 1 applies independently of ruins_1")
@@ -109,4 +109,52 @@ func run() -> void:
 	unload_current_scene()
 	await process_frame
 	await process_frame
+	await check_scene_lighting()
 	quit(1 if failures else 0)
+
+
+func check_scene_lighting() -> void:
+	var weather := root.get_node("WorldWeather")
+	change_scene_to_file("res://scenes/ruins/entry_level.tscn")
+	await scene_changed
+	var outdoor := current_scene as Ruins
+	var sun := outdoor.get_node("Sunlight") as DirectionalLight2D
+	var ambient := outdoor.get_node("AmbientLight") as CanvasModulate
+	var shaft := outdoor.get_node("Landscape/SunShafts/SunColumnLight") as PointLight2D
+	var clear := ambient.color
+	var clear_sun := sun.energy
+	var clear_shaft := shaft.energy
+	check(clear_sun > 0.0 and sun.shadow_enabled and not outdoor.has_node("FloorVisibility"),
+		"clear outdoor scene has directional sunlight and an open view")
+	weather.set_weather(0.65, 0.95)
+	weather._process(1.0)
+	var transition := ambient.color
+	check(transition.get_luminance() < clear.get_luminance() and sun.energy < clear_sun
+		and shaft.energy < clear_shaft and outdoor.background.self_modulate == transition,
+		"weather darkens outdoor ambient, backdrop, sunlight and authored light shafts together")
+	weather._process(1.0)
+	check(ambient.color.get_luminance() < transition.get_luminance() and sun.energy > 0.0,
+		"overlapping storm and rain deepen shade while leaving diffuse sunlight")
+	weather.set_default_weather()
+	check(ambient.color == clear and is_equal_approx(sun.energy, clear_sun)
+		and is_equal_approx(shaft.energy, clear_shaft), "clear weather restores outdoor lighting")
+
+	change_scene_to_file(Campaign.scene_path({"region": 0, "stage": 2}))
+	await scene_changed
+	var rainy := current_scene as Ruins
+	check(is_equal_approx(weather.get_current_weather().rain, 0.65)
+		and (rainy.get_node("Sunlight") as DirectionalLight2D).energy < clear_sun,
+		"ruins_2 applies configured rain before its first frame")
+
+	change_scene_to_file(Campaign.SCENES[Campaign.Region.CORRIDOR])
+	await scene_changed
+	var indoor := current_scene as Ruins
+	var indoor_ambient := indoor.get_node("AmbientLight") as CanvasModulate
+	var indoor_color := indoor_ambient.color
+	check(indoor.has_node("FloorVisibility") and not indoor.has_node("Sunlight")
+		and not weather.get_current_weather().sun and weather.get_current_weather().rain == 0.0,
+		"indoor entrance enables floor masking and clears the preceding outdoor weather")
+	weather.set_weather(1.0, 1.0)
+	weather._process(2.0)
+	check(indoor_ambient.color == indoor_color and indoor.background.self_modulate == indoor_color,
+		"indoor ambient and backdrop stay steady during weather changes")

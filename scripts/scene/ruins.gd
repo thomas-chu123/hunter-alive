@@ -16,6 +16,7 @@ const Bestiary := preload("res://scripts/character/ruin_bestiary.gd")
 const Progression := preload("res://scripts/game/ruin_progression.gd")
 const Armory := preload("res://scripts/game/ruin_armory.gd")
 const Campaign := preload("res://scripts/game/campaign.gd")
+const Weather := preload("res://scripts/weather/world_weather.gd")
 const FloorVisibility := preload("res://scripts/scene/ruin_floor_visibility.gd")
 const NpcTileMap := preload("res://scripts/scene/npc_tile_map.gd")
 const NPC_DIALOGUE_BALLOON := preload("res://scenes/ui/npc_dialogue_balloon.tscn")
@@ -161,6 +162,11 @@ var destroy_item: Button
 var destroy_dialog: ConfirmationDialog
 var pending_destroy_uid := 0
 var font: SystemFont
+var _ambient_light: CanvasModulate
+var _clear_ambient: Color
+var _sunlight: DirectionalLight2D
+var _sun_shafts: Node2D
+var _shaft_energies: Dictionary[Light2D, float] = {}
 
 
 func _ready() -> void:
@@ -200,7 +206,7 @@ func _ready() -> void:
 	camera.position_smoothing_speed = presentation.camera_smoothing
 	hunter.add_child(camera)
 	camera.reset_smoothing()
-	if stage > 0 and stage < Campaign.BOSS_STAGE and rules_for_scene().get("inside", 0) == 1:
+	if rules_for_scene().get("inside", 0) == 1:
 		var terrain: TileMapLayer = $Landscape/Terrain
 		var ground_y := to_global(Vector2(0, Landscape.FLOOR_Y)).y
 		var floor_visibility := FloorVisibility.new(terrain, hunter, level_width, ground_y)
@@ -241,23 +247,63 @@ func _ready() -> void:
 
 
 func _set_up_lighting() -> void:
-	var ambient := CanvasModulate.new()
-	ambient.name = "AmbientLight"
+	_ambient_light = CanvasModulate.new()
+	_ambient_light.name = "AmbientLight"
 	var rgb: Array = presentation.ambient_rgb
 	var base_color := Color(rgb[0], rgb[1], rgb[2])
 	var rules := rules_for_scene()
+	var inside: bool = rules.get("inside", 0) == 1
 	var configured_brightness: Variant = rules.get("ambient_brightness", 33)
 	var brightness := 33.0
 	if configured_brightness is float or configured_brightness is int:
 		brightness = clampf(float(configured_brightness), 1.0, 100.0)
-	# Level 33 preserves the existing campaign or regional ambient color.
+	if not inside:
+		base_color = base_color.lerp(Color("#fff4e1"), 0.35)
 	if brightness <= 33.0:
-		ambient.color = Color.BLACK.lerp(base_color, brightness / 33.0)
+		_clear_ambient = Color.BLACK.lerp(base_color, brightness / 33.0)
 	else:
-		ambient.color = base_color.lerp(Color.WHITE, (brightness - 33.0) / 67.0)
-	add_child(ambient)
-	# The parallax backdrop draws on its own canvas, outside the world lighting.
-	background.self_modulate = ambient.color
+		_clear_ambient = base_color.lerp(Color.WHITE, (brightness - 33.0) / 67.0)
+	add_child(_ambient_light)
+	_ambient_light.color = _clear_ambient
+	background.self_modulate = _clear_ambient
+
+	_sun_shafts = get_node_or_null("Landscape/SunShafts")
+	if is_instance_valid(_sun_shafts):
+		_sun_shafts.visible = not inside
+		for child in _sun_shafts.get_children():
+			var light := child as Light2D
+			if light != null:
+				_shaft_energies[light] = light.energy
+
+	var weather := get_node("/root/WorldWeather") as Weather
+	weather.set_weather_from_stage(scene_file_path.get_file().get_basename(), true)
+	if inside:
+		return
+
+	_sunlight = DirectionalLight2D.new()
+	_sunlight.name = "Sunlight"
+	_sunlight.color = Color("#fff0d3")
+	_sunlight.rotation_degrees = -32.0
+	_sunlight.shadow_enabled = true
+	_sunlight.shadow_filter = Light2D.SHADOW_FILTER_PCF5
+	add_child(_sunlight)
+	weather.weather_changed.connect(_apply_outdoor_weather)
+	_apply_outdoor_weather(weather.get_current_weather())
+
+
+func _apply_outdoor_weather(weather: Weather.WeatherData) -> void:
+	var cloud_cover := clampf(0.48 * weather.rain + 0.78 * weather.storm + 0.30 * weather.snow, 0.0, 1.0)
+	var sky_tint := Color.WHITE.lerp(Color(0.54, 0.62, 0.73), cloud_cover)
+	_ambient_light.color = _clear_ambient * sky_tint
+	# The parallax backdrop uses a separate canvas.
+	background.self_modulate = _ambient_light.color
+	var direct_light := 1.0 - cloud_cover * 0.92 if weather.sun else 0.0
+	_sunlight.energy = 0.32 * direct_light
+	if is_instance_valid(_sun_shafts):
+		_sun_shafts.modulate.a = direct_light
+		for light in _shaft_energies:
+			if is_instance_valid(light):
+				light.energy = _shaft_energies[light] * direct_light
 
 
 func rules_for_scene() -> Dictionary:

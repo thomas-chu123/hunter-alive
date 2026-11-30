@@ -242,7 +242,9 @@ func check_lighting(level: Ruins) -> void:
 	var ambient := level.get_node_or_null("AmbientLight") as CanvasModulate
 	var nearby := level.hunter.get_node_or_null("NearbyLight") as PointLight2D
 	var ambient_luminance := ambient.color.get_luminance() if ambient != null else 0.0
-	check(ambient_luminance >= 0.28 and ambient_luminance <= 0.38 and level.background.self_modulate == ambient.color
+	var inside: bool = level.rules_for_scene().inside == 1
+	check((ambient_luminance >= 0.28 and ambient_luminance <= 0.38 if inside else ambient_luminance > 0.38)
+		and level.has_node("Sunlight") == not inside and level.background.self_modulate == ambient.color
 		and level.health_hearts.get_canvas() != ambient.get_canvas(), "%s uses moderate ambient light with a separate HUD canvas" % path)
 	check(nearby == null, "%s uses scene light sources" % path)
 	for campfire in level.landscape.campfires:
@@ -271,17 +273,21 @@ func check_floor_visibility(level: Ruins) -> void:
 	var visibility := level.get_node_or_null("FloorVisibility") as Ruins.FloorVisibility
 	if path == "ruins_1.tscn":
 		check(visibility == null, "the forest canopy is visible from the woodland floor")
-	if level.stage == Campaign.BOSS_STAGE or level.rules_for_scene().inside == 0:
+	if level.rules_for_scene().inside == 0:
 		check(visibility == null, "%s leaves the view open" % path)
 		return
-	check(visibility != null and visibility.visible_band(500.0) == Vector2(300.0, 560.0)
-		and visibility.visible_band(459.0) == Vector2(300.0, 560.0),
-		"%s shows the ground floor and its short steps without exposing the floor above" % path)
+	check(visibility != null, "%s enables indoor floor masking" % path)
 	if visibility == null:
 		return
-	check(visibility.visible_band(290.0) == Vector2(60.0, 320.0)
-		and visibility.visible_band(-430.0) == Vector2(-INF, -400.0),
-		"%s changes floors across the slab and leaves the top floor open above" % path)
+	check(visibility.visible_band(610.0) == visibility.visible_band(500.0),
+		"%s retains the ground floor when the hunter falls below it" % path)
+	if level.stage < Campaign.BOSS_STAGE:
+		check(visibility.visible_band(500.0) == Vector2(300.0, 560.0)
+			and visibility.visible_band(459.0) == Vector2(300.0, 560.0),
+			"%s shows the ground floor and its short steps without exposing the floor above" % path)
+		check(visibility.visible_band(290.0) == Vector2(60.0, 320.0)
+			and visibility.visible_band(-430.0) == Vector2(-INF, -400.0),
+			"%s changes floors across the slab and leaves the top floor open above" % path)
 	check(visibility.layer > 0 and visibility.layer < (level.health_hearts.get_canvas_layer_node() as CanvasLayer).layer,
 		"%s draws the darkness above the world and below the HUD" % path)
 	var upper_mask := visibility.get_child(0) as ColorRect
@@ -293,8 +299,9 @@ func check_floor_visibility(level: Ruins) -> void:
 		visibility._process(0.0)
 		var canvas := root.get_canvas_transform()
 		var view_size := root.get_visible_rect().size
-		var ceiling_y := clampf((canvas * Vector2(0, foot_y - 240.0)).y, 0.0, view_size.y)
-		var floor_y := clampf((canvas * Vector2(0, foot_y + 20.0)).y, 0.0, view_size.y)
+		var band := visibility.visible_band(foot_y - visibility.HUNTER_VIEW_HEIGHT)
+		var ceiling_y := 0.0 if is_inf(band.x) else clampf((canvas * Vector2(0, band.x)).y, 0.0, view_size.y)
+		var floor_y := clampf((canvas * Vector2(0, band.y)).y, 0.0, view_size.y)
 		check(upper_mask.size.is_equal_approx(Vector2(view_size.x, ceiling_y))
 			and is_equal_approx(lower_mask.position.y, floor_y)
 			and lower_mask.size.is_equal_approx(Vector2(view_size.x, view_size.y - floor_y))
