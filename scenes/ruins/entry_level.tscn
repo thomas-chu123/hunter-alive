@@ -12,6 +12,10 @@
 [ext_resource type="TileSet" uid="uid://duoltqhmdb57y" path="res://assets/npc/npc_tileset.tres" id="11_x18x6"]
 [ext_resource type="Script" uid="uid://c24e6n2qhi4eq" path="res://scripts/scene/npc_tile_map.gd" id="12_xepq6"]
 [ext_resource type="TileSet" uid="uid://b5gpot2gdb4vq" path="res://data/dialogue/hunter_thoughts.tres" id="13_77vwj"]
+[ext_resource type="Texture2D" uid="uid://dx68p5w2rag4" path="res://assets/environment/common/props/soft_light.tres" id="14_sun_glow"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_sunbeam"]
+blend_mode = 1
 
 [node name="EntryLevel" type="Node2D" unique_id=813475917]
 script = ExtResource("1_rey5a")
@@ -25,19 +29,15 @@ layer = -1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 1548.0
-offset_top = -777.0
-offset_right = 1548.0
-offset_bottom = -777.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.68, 0.76, 0.73, 1)
+color = Color(0.76, 0.88, 0.94, 1)
 
 [node name="Temple" type="Sprite2D" parent="Backdrop" unique_id=904466127]
-modulate = Color(0.85, 0.9, 0.88, 0.32)
-position = Vector2(-236, 833)
-scale = Vector2(0.5558894, 0.33880344)
+modulate = Color(0.95, 0.98, 0.95, 0.78)
+position = Vector2(-110, -30)
+scale = Vector2(0.85, 0.85)
 texture = ExtResource("2_0jfrq")
 centered = false
 
@@ -94,3 +94,50 @@ editor_description = "選取 Patterns 裡的對話圖塊，畫在獵人站立的
 position = Vector2(-5, -5)
 tile_set = ExtResource("13_77vwj")
 collision_enabled = false
+
+[node name="SunShafts" type="Node2D" parent="." unique_id=1928374650]
+position = Vector2(1600, 540)
+
+[node name="ShaftWide" type="Polygon2D" parent="SunShafts" unique_id=1928374651]
+z_index = 1
+material = SubResource("CanvasItemMaterial_sunbeam")
+polygon = PackedVector2Array(-80, -820, 80, -820, 210, 28, -210, 28)
+vertex_colors = PackedColorArray(1, 0.96, 0.82, 0.16, 1, 0.96, 0.82, 0.16, 1, 0.96, 0.82, 0, 1, 0.96, 0.82, 0)
+
+[node name="ShaftCore" type="Polygon2D" parent="SunShafts" unique_id=1928374652]
+z_index = 1
+material = SubResource("CanvasItemMaterial_sunbeam")
+polygon = PackedVector2Array(-35, -820, 35, -820, 105, 28, -105, 28)
+vertex_colors = PackedColorArray(1, 0.97, 0.86, 0.22, 1, 0.97, 0.86, 0.22, 1, 0.97, 0.86, 0, 1, 0.97, 0.86, 0)
+
+[node name="SunColumnLight" type="PointLight2D" parent="SunShafts" unique_id=1928374653]
+position = Vector2(0, -340)
+scale = Vector2(1.6, 3.2)
+color = Color(1, 0.94, 0.78, 1)
+energy = 1.25
+texture = ExtResource("14_sun_glow")
+texture_scale = 1.5
+
+[node name="SunPoolLight" type="PointLight2D" parent="SunShafts" unique_id=1928374654]
+position = Vector2(0, -20)
+scale = Vector2(2.4, 0.75)
+color = Color(1, 0.93, 0.75, 1)
+energy = 0.85
+texture = ExtResource("14_sun_glow")
+texture_scale = 1.4
+
+[node name="SunMotes" type="CPUParticles2D" parent="SunShafts" unique_id=1928374655]
+z_index = 2
+material = SubResource("CanvasItemMaterial_sunbeam")
+position = Vector2(0, -280)
+amount = 18
+lifetime = 5.0
+preprocess = 2.0
+emission_shape = 3
+emission_rect_extents = Vector2(140, 260)
+gravity = Vector2(0, -4)
+initial_velocity_min = 3.0
+initial_velocity_max = 10.0
+scale_amount_min = 1.5
+scale_amount_max = 3.5
+color = Color(1, 0.95, 0.8, 0.28)
