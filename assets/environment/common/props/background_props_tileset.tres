@@ -23,6 +23,8 @@
 [ext_resource type="PackedScene" path="res://assets/environment/common/props/clay_forest/Lavender.tscn" id="clay_13"]
 [ext_resource type="PackedScene" path="res://assets/environment/common/props/clay_forest/ForestFern.tscn" id="clay_14"]
 [ext_resource type="PackedScene" path="res://assets/environment/common/props/clay_forest/MagicFlowers.tscn" id="clay_15"]
+[ext_resource type="PackedScene" path="res://assets/environment/common/props/caves/forest_cave.tscn" id="forest_cave"]
+[ext_resource type="PackedScene" path="res://assets/environment/common/props/caves/forest_cave_wide.tscn" id="forest_cave_wide"]
 [ext_resource type="PackedScene" uid="uid://chdsr02os1mcy" path="res://assets/environment/common/props/woodland/Fern.tscn" id="plant_1"]
 [ext_resource type="PackedScene" path="res://assets/environment/common/props/woodland/Ivy.tscn" id="plant_2"]
 [ext_resource type="PackedScene" path="res://assets/environment/common/props/woodland/TallGrass.tscn" id="plant_3"]
@@ -44,6 +46,8 @@ scenes/14/scene = ExtResource("14")
 scenes/17/scene = ExtResource("17")
 scenes/18/scene = ExtResource("18")
 scenes/19/scene = ExtResource("19")
+scenes/20/scene = ExtResource("forest_cave")
+scenes/21/scene = ExtResource("forest_cave_wide")
 
 [sub_resource type="TileSetScenesCollectionSource" id="Woodland"]
 resource_name = "Woodland"

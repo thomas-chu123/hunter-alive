@@ -77,7 +77,7 @@ func check_landing_tiles() -> void:
 	var cells := layer.get_used_cells()
 	layer.set_pattern(Vector2i(0, 3), layer.get_pattern(cells))
 	layer.update_internals()
-	check(layer.get_child_count() == 2 * cells.size(), "copying landing tiles instantiates all seven props a second time")
+	check(layer.get_child_count() == 2 * cells.size(), "copying landing tiles instantiates every landing prop a second time")
 	for cell in cells:
 		layer.erase_cell(cell)
 	layer.update_internals()
@@ -89,8 +89,8 @@ func check_landing_tiles() -> void:
 
 func check_tile_sources() -> void:
 	var sources := {
-		"Props": {0: ["Props", 12], 1: ["Weapons", 3], 2: ["Armor", 8], 3: ["Traversal", 6], 4: ["Landings", 7], 5: ["Treasure", 5], 6: ["Doors", 8], 7: ["Door Stops", 8]},
-		"BackgroundProps": {0: ["BackgroundProps", 8], 1: ["Woodland", 10], 2: ["Clay Forest", 15]},
+		"Props": {0: ["Props", 12], 1: ["Weapons", 3], 2: ["Armor", 8], 3: ["Traversal", 6], 4: ["Landings", 11], 5: ["Treasure", 5], 6: ["Doors", 8], 7: ["Door Stops", 8]},
+		"BackgroundProps": {0: ["BackgroundProps", 10], 1: ["Woodland", 10], 2: ["Clay Forest", 15]},
 		"ObstacleProps": {0: ["ObstacleProps", 3]},
 		"Traps": {0: ["Mechanical", 5], 1: ["Elemental", 5], 2: ["Portals", 4], 3: ["Environment Effects", 3]},
 	}
@@ -270,7 +270,7 @@ func check_floor_visibility(level: Ruins) -> void:
 	var path := level.scene_file_path.get_file()
 	var visibility := level.get_node_or_null("FloorVisibility") as Ruins.FloorVisibility
 	if path == "ruins_1.tscn":
-		check(visibility != null, "temple vault keeps its indoor floor mask")
+		check(visibility == null, "the forest canopy is visible from the woodland floor")
 	if level.stage == Campaign.BOSS_STAGE or level.rules_for_scene().inside == 0:
 		check(visibility == null, "%s leaves the view open" % path)
 		return

@@ -99,12 +99,12 @@ func _at_release() -> bool:
 func _interact() -> void:
 	if _at_sluice():
 		_drain_river()
-		_notice("水閘升起，河床通往舊研究室。閘頂的石匣需要蛛魂攀上。", 4)
+		_notice("水閘升起，沿河床可走進樹根下的洞窟。閘頂的石匣需要蛛魂攀上。", 4)
 	elif _nest_guarding_chest():
 		_notice("石殼壓著匣蓋。等鼴獸落爪後，趁牠收勢時反擊。", 2)
 	elif _at_release():
 		_open_passage()
-		_notice("石栓鬆開了。向西穿過石門，便能回到升降井。", 3.5)
+		_notice("石栓鬆開了。向西穿過石門，便能回到林間的升降石。", 3.5)
 	else:
 		var treasure := _near_treasure()
 		super()
@@ -115,6 +115,7 @@ func _interact() -> void:
 
 func _update_stage_hud() -> void:
 	super()
+	objective_label.text = "幽暗森林　%d / %d\n沿繩索與浮石攀上樹冠，尋找東側的石門。" % [stage, Campaign.BOSS_STAGE]
 	if _at_sluice():
 		prompt_label.text = "E　轉動洩水輪"
 	elif _nest_guarding_chest():

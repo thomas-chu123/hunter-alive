@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/environment/common/props/traversal/forest_floatstone.tscn" id="floatstone"]
+
+[node name="ForestFlowerStep" type="Node2D"]
+
+[node name="Platform" parent="." instance=ExtResource("floatstone")]
+position = Vector2(-6, -9)
+travel = Vector2(15, -18)
+period = 5.1

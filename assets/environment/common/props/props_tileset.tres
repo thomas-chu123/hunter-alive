@@ -30,6 +30,10 @@
 [ext_resource type="PackedScene" path="res://assets/environment/common/props/landing_tiles/Ferry260High.tscn" id="Ferry260High"]
 [ext_resource type="PackedScene" path="res://assets/environment/common/props/landing_tiles/Ferry300.tscn" id="Ferry300"]
 [ext_resource type="PackedScene" path="res://assets/environment/common/props/traversal/floating_slab.tscn" id="floating_slab"]
+[ext_resource type="PackedScene" path="res://assets/environment/common/props/landing_tiles/ForestFernStep.tscn" id="ForestFernStep"]
+[ext_resource type="PackedScene" path="res://assets/environment/common/props/landing_tiles/ForestFlowerStep.tscn" id="ForestFlowerStep"]
+[ext_resource type="PackedScene" path="res://assets/environment/common/props/landing_tiles/ForestStoneFerry.tscn" id="ForestStoneFerry"]
+[ext_resource type="PackedScene" path="res://assets/environment/common/props/landing_tiles/ForestStoneLift.tscn" id="ForestStoneLift"]
 [ext_resource type="PackedScene" path="res://assets/environment/common/props/doors/iron_door_left.tscn" id="iron_door_left"]
 [ext_resource type="PackedScene" path="res://assets/environment/common/props/doors/iron_door_right.tscn" id="iron_door_right"]
 [ext_resource type="PackedScene" path="res://assets/environment/common/props/doors/iron_door_stop_left.tscn" id="iron_door_stop_left"]
@@ -108,6 +112,10 @@ scenes/4/scene = ExtResource("Ferry260High")
 scenes/5/scene = ExtResource("Ferry300")
 scenes/6/scene = ExtResource("Ferry180")
 scenes/7/scene = ExtResource("Ferry260")
+scenes/8/scene = ExtResource("ForestStoneLift")
+scenes/9/scene = ExtResource("ForestStoneFerry")
+scenes/10/scene = ExtResource("ForestFernStep")
+scenes/11/scene = ExtResource("ForestFlowerStep")
 
 [sub_resource type="TileSetScenesCollectionSource" id="Treasure"]
 resource_name = "Treasure"
