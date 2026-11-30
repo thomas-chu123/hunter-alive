@@ -8,7 +8,7 @@
   "stages": {
 	"entry_level": {
 	  "inside": 0,
-	  "ambient_brightness": 85,
+	  "ambient_brightness": 100,
 	  "weather_enable": 0,
 	  "rain": 0,
 	  "storm": 0,
@@ -37,7 +37,7 @@
 	  "clash_hit_margin": 14,
 	  "clash_cooldown": 2,
 	  "clash_damage": 1,
-	  "ambient_brightness": 80,
+	  "ambient_brightness": 100,
 	  "weather_enable": 0,
 	  "rain": 0,
 	  "storm": 0,
@@ -269,16 +269,6 @@
 	  "inside": 0,
 	  "ambient_brightness": 33,
 	  "weather_enable": 0,
-	  "rain": 0,
-	  "storm": 0,
-	  "ligthning": 0,
-	  "windy": 0,
-	  "snow": 0
-	},
-	"entry_level": {
-	  "inside": 0,
-	  "ambient_brightness": 60,
-	  "weather_enable": 10,
 	  "rain": 0,
 	  "storm": 0,
 	  "ligthning": 0,
