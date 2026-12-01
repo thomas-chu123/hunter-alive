@@ -143,7 +143,11 @@ func run() -> void:
 		and save_state.get("inventory", []).size() == level.inventory.size(), "workshop upgrades and sales persist immediately")
 	level._set_shop_open(false)
 	level._set_camp_open(true)
-	await click(level.camp_save_exit)
+	await click(level.camp_rest)
+	await click(level.camp_leave)
+	level._set_pause_open(true)
+	await process_frame
+	await click(level.pause_return_to_title)
 	await scene_changed
 	await frames(12)
 	await click(current_scene.continue_game)

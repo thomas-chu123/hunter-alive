@@ -179,7 +179,10 @@ func select_camp_item(id: String, sell_extra: bool) -> bool:
 
 
 func reload_court() -> bool:
-	await click(ruins.camp_save_exit)
+	await click(ruins.camp_rest)
+	await click(ruins.camp_leave)
+	await press_key(KEY_ESCAPE)
+	await click(ruins.pause_return_to_title)
 	for _frame in range(150):
 		if is_instance_valid(current_scene) and current_scene.scene_file_path == "res://scenes/title/title.tscn":
 			await frames(8)

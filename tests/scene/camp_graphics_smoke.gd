@@ -23,15 +23,15 @@ func run() -> void:
 		and not level.owned_equipment.has("linen_hood"), "camp only opens its rest and save controls")
 	level.hunter.health = 1
 	level.materials = 1
-	var save_button := level.camp_rest.get_parent().get_child(level.camp_rest.get_index() + 1) as Button
-	check(save_button.text == "存檔", "camp offers a standalone save")
-	save_button.grab_focus()
+	var camp_buttons := level.camp_menu.find_children("*", "Button", true, false)
+	check(camp_buttons.size() == 2 and camp_buttons.has(level.camp_rest)
+		and camp_buttons.has(level.camp_leave), "camp has one save action and one return action")
+	check(level.camp_rest.has_focus(), "opening camp focuses Rest and Save")
 	await enter()
-	check(level.hunter.health == 1 and Save.read().get("state", {}).get("materials", 0) == 1,
-		"standalone save writes a checkpoint without resting")
-	level.camp_rest.grab_focus()
-	await enter()
-	check(level.hunter.health == level.hunter.max_health(), "rest card restores health")
+	check(level.hunter.health == level.hunter.max_health() and level.camp_menu.visible,
+		"Rest and Save restores health and keeps the camp open")
+	check(Save.read().get("state", {}).get("materials", 0) == 1
+		and level.camp_stock.text.contains("已保存營火進度"), "Rest and Save writes and confirms the checkpoint")
 	level.camp_leave.grab_focus()
 	await enter()
 	check(not level.camp_menu.visible and level.hunter.is_physics_processing(), "return button resumes exploration")

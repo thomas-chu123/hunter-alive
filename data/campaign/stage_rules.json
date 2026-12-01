@@ -9,16 +9,16 @@
 		"entry": {
 			"inside": 0,
 			"ambient_brightness": 80,
-			"weather_enable": 0,
-			"rain_percent": 0,
+			"weather_enable": 1,
+			"rain_percent": 1,
 			"storm_percent": 0,
-			"ligthning_percent": 0,
-			"windy_percent": 0,
+			"ligthning_percent": 1,
+			"windy_percent": 1,
 			"snow_percent": 0
 		},
 		"ruins": {
-			"inside": 0,
-			"ambient_brightness": 60,
+			"inside": 1,
+			"ambient_brightness": 30,
 			"weather_enable": 0,
 			"rain_percent": 0,
 			"storm_percent": 0,

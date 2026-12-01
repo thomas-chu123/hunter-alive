@@ -127,7 +127,6 @@ var npc_feedback := ""
 var camp_stock: Label
 var camp_rest: Button
 var camp_leave: Button
-var camp_save_exit: Button
 var workshop_menu: CenterContainer
 var workshop_stock: Label
 var workshop_leave: Button
@@ -149,6 +148,7 @@ var workshop_rank_up: Button
 var pause_menu: CenterContainer
 var pause_volume: HSlider
 var pause_previous_area: Button
+var pause_return_to_title: Button
 var pause_fullscreen: CheckButton
 var gear_menu: CenterContainer
 var gear_portrait: TextureRect
@@ -390,7 +390,7 @@ func _input(event: InputEvent) -> void:
 		# A scene change immediately detaches this node from its viewport.
 		get_viewport().set_input_as_handled()
 		if stage > 0 or region == Campaign.Region.COURT:
-			get_tree().change_scene_to_file(Campaign.TITLE_SCENE)
+			_return_to_title()
 		else:
 			_queue_region(region + 1)
 
@@ -1429,14 +1429,10 @@ func _build_camp_menu(root: Control) -> void:
 	var rows := _build_service_panel(root, camp_menu, "營火")
 	camp_stock = _label(15, Color("#d8e4d4"))
 	rows.add_child(camp_stock)
-	camp_rest = _service_card(rows, preload("res://assets/ui/camp/hearth.png"), "休息與存檔", _camp_heal)
-	var save := _service_button(rows, "存檔", _save_camp)
-	EquipmentTheme.style_button(save)
+	camp_rest = _service_card(rows, preload("res://assets/ui/camp/hearth.png"), "休息與存檔", _camp_rest_and_save)
 	var navigation := _service_navigation(rows)
 	camp_leave = _service_button(navigation, "返回探索　Esc", _set_camp_open.bind(false))
-	camp_save_exit = _service_button(navigation, "存檔並返回開始頁面", _camp_return_to_title)
 	EquipmentTheme.style_button(camp_leave)
-	EquipmentTheme.style_button(camp_save_exit)
 
 
 func _build_service_panel(root: Control, menu: CenterContainer, heading: String) -> VBoxContainer:
@@ -1712,21 +1708,11 @@ func _update_camp_status() -> void:
 	camp_stock.text = "體力 %d/%d" % [hunter.health, hunter.max_health()]
 
 
-func _camp_heal() -> void:
+func _camp_rest_and_save() -> void:
 	hunter.rest()
-	_save_camp()
-
-
-func _camp_return_to_title() -> void:
-	if _save_camp():
-		get_tree().change_scene_to_file(Campaign.TITLE_SCENE)
-
-
-func _save_camp() -> bool:
 	_update_camp_status()
 	var saved := CampSave.write(_checkpoint_state()) == OK
 	camp_stock.text += "\n" + ("已保存營火進度" if saved else "存檔失敗，請重試")
-	return saved
 
 
 func _checkpoint_state() -> Dictionary:
@@ -2694,7 +2680,12 @@ func _build_pause_menu(root: Control) -> void:
 	_service_button(rows, "繼續探索　Esc", _set_pause_open.bind(false))
 	if region > Campaign.Region.TEMPLE:
 		pause_previous_area = _service_button(rows, "返回上一區營火", _queue_region.bind(region - 1))
+	pause_return_to_title = _service_button(rows, "返回開始頁面", _return_to_title)
 	pause_menu.hide()
+
+
+func _return_to_title() -> void:
+	get_tree().change_scene_to_file(Campaign.TITLE_SCENE)
 
 
 func _set_pause_open(open: bool) -> void:

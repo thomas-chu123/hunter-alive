@@ -195,18 +195,25 @@ func run() -> void:
 	hunter.apply_pollen()
 	check(is_equal_approx(hunter.pollen_left, 1.2), "wearing moth hood halves slowdown duration")
 
-	hunter.position = Vector2(950, 539)
+	hunter.global_position = ruins.landscape.campfires[0].global_position
 	hunter.velocity = Vector2.ZERO
 	await wait_frames(8)
 	await action("hunt_interact")
 	await press(ruins.camp_rest)
+	check(not SAVE.read().is_empty(), "Rest and Save creates a checkpoint")
 	var current_health: int = hunter.health
 	hunter.hurt(hunter.position.x + 50)
 	check(hunter.health == current_health and not hunter.vest_ready and hunter.mana == hunter.MAX_MANA, "camp replenishes mana and vest blocks its first hit")
-	await press(ruins.camp_save_exit)
+	await press(ruins.camp_leave)
+	ruins._set_pause_open(true)
+	await press(ruins.pause_return_to_title)
 	await scene_changed
 	var title = current_scene
 	check(title.volume.value == 65, "title and pause share saved settings")
+	if title.continue_game.disabled:
+		check(false, "camp checkpoint enables Continue")
+		quit(1)
+		return
 	await press(title.continue_game)
 	await scene_changed
 	ruins = current_scene

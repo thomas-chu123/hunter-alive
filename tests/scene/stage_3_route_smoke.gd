@@ -58,7 +58,10 @@ func run() -> void:
 	await view()
 	await stand(level, level.landscape.campfires[0].global_position.x)
 	await tap("hunt_interact")
-	await press(level.camp_save_exit)
+	await press(level.camp_rest)
+	await press(level.camp_leave)
+	level._set_pause_open(true)
+	await press(level.pause_return_to_title)
 	await scene_changed
 	await press(current_scene.continue_game)
 	await scene_changed

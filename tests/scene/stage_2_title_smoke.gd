@@ -38,8 +38,17 @@ func run() -> void:
 		await press(ruins.camp_rest)
 		check(CampSave.read().get("state", {}).get("materials", 0) == 7, "Rest writes the checkpoint")
 		await hold_view()
-		await press(ruins.camp_save_exit)
+		ruins.materials = 8
+		await press(ruins.camp_leave)
+		var escape := InputEventKey.new()
+		escape.keycode = KEY_ESCAPE
+		escape.pressed = true
+		root.push_input(escape)
+		check(ruins.pause_menu.visible, "Escape opens pause after leaving camp")
+		await press(ruins.pause_return_to_title)
 		await scene_changed
+		check(CampSave.read().get("state", {}).get("materials", 0) == 7,
+			"leaving camp and returning to title do not overwrite the checkpoint")
 		title = current_scene
 	if not check(not title.continue_game.disabled and title.volume.value == 65, "checkpoint and settings reload"):
 		quit(1)

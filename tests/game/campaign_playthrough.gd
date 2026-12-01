@@ -143,8 +143,10 @@ func camp_reload() -> bool:
 	await frames(10)
 	if not verify(ruins.camp_menu.visible, "opened camp menu by pressing E"):
 		return false
-	var save_button: Button = ruins.camp_save_exit
-	await click(save_button)
+	await click(ruins.camp_rest)
+	await click(ruins.camp_leave)
+	await press_key(KEY_ESCAPE)
+	await click(ruins.pause_return_to_title)
 	for frame in range(180):
 		if is_instance_valid(current_scene) and current_scene.scene_file_path == "res://scenes/title/title.tscn":
 			await frames(20)
