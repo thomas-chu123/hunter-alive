@@ -27,8 +27,9 @@ func run() -> void:
 	check(heavy_slam is AudioStreamWAV, "Heavy slam loads a WAV asset")
 	check(heavy_slam != null and heavy_slam.resource_path == EnemyAudio.settings.monster_heavy_clip,
 		"Heavy slam loads the configured asset")
-	check(heavy_slam != null and absf(heavy_slam.get_length() - 0.32) < 0.001,
-		"Heavy slam preserves its 320 ms playback length")
+	check(heavy_slam != null and heavy_slam is AudioStreamWAV and heavy_slam.stereo
+		and heavy_slam.mix_rate == 44100 and absf(heavy_slam.get_length() - 0.48) < 0.001,
+		"Heavy slam preserves the full 480 ms stereo clip at 44.1 kHz")
 
 	var ruins = RuinsScene.instantiate()
 	root.add_child(ruins)

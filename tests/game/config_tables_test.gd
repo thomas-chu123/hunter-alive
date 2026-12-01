@@ -67,5 +67,6 @@ func verify() -> void:
 
 
 func check_audio_clip(clip: AudioStream, path: String) -> void:
-	check(clip is AudioStreamWAV and clip.resource_path == path and clip.get_length() > 0.0,
+	check(clip is AudioStreamWAV and clip.resource_path == path and clip.get_length() > 0.0
+		and clip.stereo and clip.mix_rate == 44100 and clip.format == AudioStreamWAV.FORMAT_16_BITS,
 		"file-backed sound effect: " + path)
