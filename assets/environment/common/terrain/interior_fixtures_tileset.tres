@@ -306,6 +306,7 @@ texture_region_size = Vector2i(20, 20)
 7:0/0/texture_origin = Vector2i(0, 8)
 
 [resource]
+resource_name = "RoomFixtures"
 tile_size = Vector2i(20, 20)
 occlusion_layer_0/light_mask = 1
 physics_layer_0/collision_layer = 1

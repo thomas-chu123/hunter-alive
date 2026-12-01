@@ -521,6 +521,7 @@ texture_region_size = Vector2i(20, 20)
 8:5/0 = 0
 
 [resource]
+resource_name = "RoomWalls"
 tile_size = Vector2i(20, 20)
 occlusion_layer_0/light_mask = 1
 physics_layer_0/collision_layer = 1

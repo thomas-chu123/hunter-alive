@@ -51,8 +51,19 @@ func run() -> void:
 	check(level is Vault and level.materials == 3, "forest entry leads to the vault and carries progress")
 	check(Campaign.scene_path(Save.read().state) == Campaign.SCENES[Campaign.Region.TEMPLE],
 		"clearing the entry saves the vault as the Continue destination")
-	check(level.has_node("Landscape/NPC") and level.has_node("Landscape/ForestEdges"),
-		"the standalone forest retains its NPC and boundary layers")
+	check(level.has_node("Landscape/NPC"), "the standalone forest retains its NPC layer")
+	var background_props: TileMapLayer = level.get_node("Landscape/BackgroundProps")
+	var wide_cave := Vector2i(121, 27)
+	var cave := Vector2i(126, 3)
+	check(background_props.get_cell_source_id(wide_cave) == 0
+		and background_props.get_cell_alternative_tile(wide_cave) == 21
+		and background_props.get_cell_source_id(cave) == 0
+		and background_props.get_cell_alternative_tile(cave) == 20,
+		"both forest cave entrances are painted in BackgroundProps")
+	check(not level.has_node("Landscape/Caves")
+		and not level.has_node("Landscape/OverlookDetails")
+		and not level.has_node("Landscape/ForestEdges"),
+		"the forest omits the retired scene nodes")
 	var exit := level.landscape.portals[0] as Level.Door
 	if not check(exit != null and exit.scene_exit, "forest exit is an interactive door"):
 		quit(1)

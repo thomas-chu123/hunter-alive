@@ -127,6 +127,7 @@ texture_region_size = Vector2i(80, 80)
 4:2/0/custom_data_1 = "葛蘭｜馬伕"
 
 [resource]
+resource_name = "NPC"
 tile_size = Vector2i(20, 20)
 custom_data_layer_0/name = "dialogue_cue"
 custom_data_layer_0/type = 4

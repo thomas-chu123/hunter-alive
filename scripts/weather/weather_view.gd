@@ -13,13 +13,10 @@ var bolt_age := BOLT_DURATION
 var lightning := 0.0
 var elapsed := 0.0
 
-# 天氣系統引用
-var weather_system: Node = null
-
-func _ready():
-	# 啟動天氣監聽器
-	if get_tree().has_signal("weather_changed"):
-		connect("weather_changed", self, "_on_weather_changed")
+func _ready() -> void:
+	var weather := get_node("/root/WorldWeather")
+	weather.weather_changed.connect(_on_weather_changed)
+	_on_weather_changed(weather.get_current_weather())
 
 func _draw() -> void:
 	if size.x <= 0 or size.y <= 0:
@@ -88,3 +85,4 @@ func _on_weather_changed(weather_data):
 	rain = weather_data.rain
 	snow = weather_data.snow
 	lightning = weather_data.lightning
+	queue_redraw()

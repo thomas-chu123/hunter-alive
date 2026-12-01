@@ -9,6 +9,11 @@
 [ext_resource type="TileSet" uid="uid://cqgvshba3bclr" path="res://assets/environment/common/props/props_tileset.tres" id="props_tileset"]
 [ext_resource type="Script" uid="uid://cb2e02jbpr5sh" path="res://scripts/scene/ruins.gd" id="ruins"]
 [ext_resource type="TileSet" uid="uid://con8hl5nkiqgu" path="res://assets/environment/common/terrain/terrain_tileset.tres" id="terrain_tileset"]
+[ext_resource type="TileSet" uid="uid://cwaer0rocx11j" path="res://assets/environment/common/terrain/interior_surfaces_tileset.tres" id="interior_surfaces_tileset"]
+[ext_resource type="TileSet" uid="uid://b3csgm2gxuxpi" path="res://assets/environment/common/terrain/interior_fixtures_tileset.tres" id="interior_fixtures_tileset"]
+[ext_resource type="TileSet" uid="uid://duoltqhmdb57y" path="res://assets/npc/npc_tileset.tres" id="npc_tileset"]
+[ext_resource type="TileSet" uid="uid://b5gpot2gdb4vq" path="res://data/dialogue/hunter_thoughts.tres" id="hunter_thoughts_tileset"]
+[ext_resource type="Script" uid="uid://c24e6n2qhi4eq" path="res://scripts/scene/npc_tile_map.gd" id="npc_layer"]
 
 [node name="BuriedCourt" type="Node2D" unique_id=720679976]
 metadata/weather_environment = "indoor"
@@ -58,3 +63,25 @@ editor_description = "Paint monster spawn points. Place ground monsters on the f
 position = Vector2(-10, -10)
 tile_map_data = PackedByteArray("AACPABsAAAAAAAAABgBCABsAAAAAAAAAEQBQABsAAAAAAAAAEgBiABsAAAAAAAAAEwBxABsAAAAAAAAAFACAABsAAAAAAAAAFQAzABsAAAAAAAAAEAAhABsAAAAAAAAADwA=")
 tile_set = ExtResource("monster_tileset")
+
+[node name="RoomWalls" type="TileMapLayer" parent="Landscape"]
+tile_set = ExtResource("interior_surfaces_tileset")
+z_index = -4
+collision_enabled = false
+
+[node name="RoomFixtures" type="TileMapLayer" parent="Landscape"]
+tile_set = ExtResource("interior_fixtures_tileset")
+z_index = -2
+collision_enabled = false
+
+[node name="NPC" type="TileMapLayer" parent="Landscape"]
+tile_set = ExtResource("npc_tileset")
+position = Vector2(0, -10)
+collision_enabled = false
+script = ExtResource("npc_layer")
+
+[node name="HunterThoughts" type="TileMapLayer" parent="."]
+tile_set = ExtResource("hunter_thoughts_tileset")
+editor_description = "選取 Patterns 裡的對話圖塊，畫在獵人站立的位置。"
+position = Vector2(-5, -5)
+collision_enabled = false

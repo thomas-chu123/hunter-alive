@@ -25,6 +25,7 @@ texture_region_size = Vector2i(20, 20)
 2:0/0/custom_data_0 = "temple_overlook"
 
 [resource]
+resource_name = "HunterThoughts"
 tile_size = Vector2i(10, 10)
 custom_data_layer_0/name = "dialogue_cue"
 custom_data_layer_0/type = 4

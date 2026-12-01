@@ -1,5 +1,7 @@
 extends SceneTree
 
+const WeatherView := preload("res://scripts/weather/weather_view.gd")
+
 var failures := 0
 var changes := 0
 
@@ -18,12 +20,16 @@ func run() -> void:
 	weather.weather_changed.connect(func(_state): changes += 1)
 	var snapshot = weather.get_current_weather()
 	check(snapshot.sun and snapshot.rain == 0.0, "autoload starts sunny")
+	var view := WeatherView.new()
+	root.add_child(view)
+	check(view.sun and view.rain == 0.0, "view reads current weather on ready")
 	snapshot.rain = 0.9
 	check(weather.current_weather.rain == 0.0, "returned snapshot is independent")
 	check(weather.load_stage_rules().get("stages", {}).has("ruins"), "stage rules parse as a dictionary")
 	weather.set_weather(0.5, 0.3, 0.2, 0.1, 0.05, false)
 	weather._process(1.0)
 	check(is_equal_approx(weather.current_weather.rain, 0.25), "transition interpolates")
+	check(is_equal_approx(view.rain, 0.25) and not view.sun, "view receives weather changes from the autoload")
 	weather._process(0.5)
 	check(is_equal_approx(weather.current_weather.rain, 0.375), "transition remains linear across successive frames")
 	weather._process(0.5)

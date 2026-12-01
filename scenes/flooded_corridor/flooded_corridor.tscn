@@ -2,26 +2,23 @@
 
 [ext_resource type="Texture2D" uid="uid://b3if8xtdh41l8" path="res://assets/environment/common/backdrops/flooded_corridor.png" id="background"]
 [ext_resource type="TileSet" uid="uid://ce1prgcgc64nt" path="res://assets/environment/common/props/background_props_tileset.tres" id="background_props_tileset"]
+[ext_resource type="TileSet" uid="uid://b5gpot2gdb4vq" path="res://data/dialogue/hunter_thoughts.tres" id="hunter_thoughts_tileset"]
+[ext_resource type="TileSet" uid="uid://b3csgm2gxuxpi" path="res://assets/environment/common/terrain/interior_fixtures_tileset.tres" id="interior_fixtures_tileset"]
+[ext_resource type="TileSet" uid="uid://cwaer0rocx11j" path="res://assets/environment/common/terrain/interior_surfaces_tileset.tres" id="interior_surfaces_tileset"]
 [ext_resource type="Script" uid="uid://d2gjkqovhn8ya" path="res://scripts/scene/ruin_landscape.gd" id="landscape"]
 [ext_resource type="TileSet" uid="uid://c3tfllb30e4ed" path="res://assets/monster/monster_tileset.tres" id="monster_tileset"]
+[ext_resource type="Script" uid="uid://c24e6n2qhi4eq" path="res://scripts/scene/npc_tile_map.gd" id="npc_layer"]
+[ext_resource type="TileSet" uid="uid://duoltqhmdb57y" path="res://assets/npc/npc_tileset.tres" id="npc_tileset"]
 [ext_resource type="TileSet" uid="uid://bgh267bawv3nr" path="res://assets/environment/common/props/obstacle_props_tileset.tres" id="obstacle_props_tileset"]
 [ext_resource type="TileSet" uid="uid://cqgvshba3bclr" path="res://assets/environment/common/props/props_tileset.tres" id="props_tileset"]
 [ext_resource type="Script" uid="uid://cb2e02jbpr5sh" path="res://scripts/scene/ruins.gd" id="ruins"]
 [ext_resource type="TileSet" uid="uid://con8hl5nkiqgu" path="res://assets/environment/common/terrain/terrain_tileset.tres" id="terrain_tileset"]
 [ext_resource type="PackedScene" path="res://assets/environment/common/traps/trap_tilemap.tscn" id="traps"]
 
-[sub_resource type="Gradient" id="DarknessGradient"]
-offsets = PackedFloat32Array(0, 0.18, 0.83, 1)
-colors = PackedColorArray(0.023, 0.098, 0.113, 0, 0.023, 0.098, 0.113, 0.34, 0.023, 0.098, 0.113, 0.34, 0.023, 0.098, 0.113, 0)
-
-[sub_resource type="GradientTexture2D" id="DarknessTexture"]
-gradient = SubResource("DarknessGradient")
-width = 256
-
 [node name="FloodedCorridor" type="Node2D" unique_id=964541271]
-metadata/weather_environment = "indoor"
 script = ExtResource("ruins")
 region = 1
+metadata/weather_environment = "indoor"
 
 [node name="Backdrop" type="CanvasLayer" parent="." unique_id=468069089]
 layer = -1
@@ -31,13 +28,6 @@ position = Vector2(-110, 0)
 scale = Vector2(1.6500922, 1.2500001)
 texture = ExtResource("background")
 centered = false
-
-[node name="ExteriorArch" type="Control" parent="Backdrop/Temple" groups=["weather_windows"]]
-offset_left = 649.0
-offset_top = 283.0
-offset_right = 728.0
-offset_bottom = 445.0
-mouse_filter = 2
 
 [node name="Landscape" type="Node2D" parent="." unique_id=1757171043]
 script = ExtResource("landscape")
@@ -55,32 +45,42 @@ tile_set = ExtResource("terrain_tileset")
 
 [node name="Traps" parent="Landscape" unique_id=1630203876 instance=ExtResource("traps")]
 
-[node name="Props" type="TileMapLayer" parent="Landscape" unique_id=1586385918 groups=["prop_tiles"]]
-editor_description = "Paint, move or copy scene props with the TileMap editor."
-position = Vector2(-10, -10)
-tile_map_data = PackedByteArray("AAAfABsAAAAAAAAABAA5ABsAAAAAAAAABABfABcAAAAAAAAABABwABoAAAAAAAAABACLABgAAAAAAAAABACeABsAAAAAAAAABAAUABsAAAAAAAAACACcABsAAAAAAAAACwB9ABsAAAAAAAAACgAaABsAAgAAAAAAFgBiABgAAgAAAAAAFwB/ABUAAQAAAAAAGACWABsAAgAAAAAAGQCZABsAAQAAAAAAGgBXABsAAwAAAAAAAgBXABUAAwAAAAAAAgBTABsAAwAAAAAAAQBNAA8AAwAAAAAABABNAAkAAwAAAAAABABJAA8AAwAAAAAAAQBbAAMAAAAAAAAADABmAA8AAwAAAAAABQBPAAMAAwAAAAAABgA=")
-tile_set = ExtResource("props_tileset")
-
-[node name="Darkness" type="Sprite2D" parent="Landscape" unique_id=1807566166]
-z_index = -1
-position = Vector2(1365, -50)
-scale = Vector2(5.15625, 11.71875)
-texture = SubResource("DarknessTexture")
-centered = false
-
 [node name="ObstacleProps" type="TileMapLayer" parent="Landscape" unique_id=975782361 groups=["prop_tiles"]]
 editor_description = "Paint, move or copy scene props with the TileMap editor."
 position = Vector2(0, -10)
 tile_map_data = PackedByteArray("AABIABUAAAAAAAAADwA=")
 tile_set = ExtResource("obstacle_props_tileset")
 
-[node name="ShallowWater" type="Polygon2D" parent="Landscape" unique_id=1666792847]
-z_index = 1
-color = Color(0.14, 0.53, 0.51, 0.22)
-polygon = PackedVector2Array(1580, 524, 2220, 524, 2220, 561, 1580, 561)
+[node name="Props" type="TileMapLayer" parent="Landscape" unique_id=1586385918 groups=["prop_tiles"]]
+editor_description = "Paint, move or copy scene props with the TileMap editor."
+position = Vector2(-10, -10)
+tile_map_data = PackedByteArray("AAAfABsAAAAAAAAABAA5ABsAAAAAAAAABABfABcAAAAAAAAABABwABoAAAAAAAAABACLABgAAAAAAAAABACeABsAAAAAAAAABAAUABsAAAAAAAAACACcABsAAAAAAAAACwB9ABsAAAAAAAAACgAaABsAAgAAAAAAFgBiABgAAgAAAAAAFwB/ABUAAQAAAAAAGACWABsAAgAAAAAAGQCZABsAAQAAAAAAGgBXABsAAwAAAAAAAgBXABUAAwAAAAAAAgBTABsAAwAAAAAAAQBNAA8AAwAAAAAABABNAAkAAwAAAAAABABJAA8AAwAAAAAAAQBbAAMAAAAAAAAADABmAA8AAwAAAAAABQBPAAMAAwAAAAAABgA=")
+tile_set = ExtResource("props_tileset")
 
 [node name="Monster" type="TileMapLayer" parent="Landscape" unique_id=1519254135]
 editor_description = "Paint monster spawn points. Place ground monsters on the floor grid line."
 position = Vector2(-10, -10)
 tile_map_data = PackedByteArray("AAAiABoAAAAAAAAACwA7ABoAAAAAAAAABQBPABoAAAAAAAAACQBYABoAAAAAAAAACgCSABoAAAAAAAAADgCDABoAAAAAAAAADQBtABoAAAAAAAAADAA=")
 tile_set = ExtResource("monster_tileset")
+
+[node name="RoomWalls" type="TileMapLayer" parent="Landscape" unique_id=1116147085]
+z_index = -4
+tile_set = ExtResource("interior_surfaces_tileset")
+collision_enabled = false
+
+[node name="RoomFixtures" type="TileMapLayer" parent="Landscape" unique_id=1533441667]
+z_index = -2
+tile_set = ExtResource("interior_fixtures_tileset")
+collision_enabled = false
+
+[node name="NPC" type="TileMapLayer" parent="Landscape" unique_id=1986093852]
+position = Vector2(0, -10)
+tile_set = ExtResource("npc_tileset")
+collision_enabled = false
+script = ExtResource("npc_layer")
+
+[node name="HunterThoughts" type="TileMapLayer" parent="." unique_id=1379172290]
+editor_description = "選取 Patterns 裡的對話圖塊，畫在獵人站立的位置。"
+position = Vector2(-5, -5)
+tile_set = ExtResource("hunter_thoughts_tileset")
+collision_enabled = false
