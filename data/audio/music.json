@@ -19,7 +19,7 @@
   },
   "title": "res://assets/audio/music/the_hunter_title.ogg",
   "final_boss": "",
-  "volume_db": -5,
+  "volume_db": -20.0206,
   "fade_seconds": 0.95,
   "silent_db": -60
 }
