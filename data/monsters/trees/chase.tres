@@ -1,0 +1,24 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://e1cwn5lb6mk4"]
+
+[ext_resource type="Script" uid="uid://dma3xvf6kq1bs" path="res://data/monsters/monster_action.gd" id="1"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_ceyl0"]
+
+[sub_resource type="BTAction" id="abandon_lost_target"]
+script = ExtResource("1")
+action = &"abandon_lost_target"
+
+[sub_resource type="BTAction" id="chase_visible_target"]
+script = ExtResource("1")
+action = &"chase_visible_target"
+
+[sub_resource type="BTAction" id="investigate_last_seen"]
+script = ExtResource("1")
+action = &"investigate_last_seen"
+
+[sub_resource type="BTSelector" id="selector"]
+children = [SubResource("abandon_lost_target"), SubResource("chase_visible_target"), SubResource("investigate_last_seen")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_ceyl0")
+root_task = SubResource("selector")

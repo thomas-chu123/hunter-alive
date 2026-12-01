@@ -6,7 +6,8 @@
 |---|---|
 | `scripts/game/` | 戰役流程、存檔、偏好設定、武器與裝備系統、角色成長 |
 | `scripts/scene/` | 標題畫面、關卡控制、地形 |
-| `scripts/character/` | 獵人、怪物圖鑑與行為、角色動畫與武器圖像 |
+| `scripts/character/` | 獵人、怪物本體與圖鑑、角色動畫與武器圖像 |
+| `data/monsters/` | 怪物參數、LimboAI 狀態機與行為樹 |
 | `scripts/music/`、`scripts/sound/` | 背景音樂、武器與敵人音效 |
 | `scripts/ui/`、`scripts/effects/` | 介面、命中與敵人特效 |
 | `tests/game/`、`tests/scene/` | 戰役、存檔、裝備與成長，及各關卡的流程、地形與場景載入 |
@@ -21,6 +22,12 @@ godot --headless --path . --fixed-fps 60 --script tests/character/monster_data_s
 ```
 
 `tests/audio/game_audio_smoke.gd` 需用 Godot 視窗或 `--write-movie` 執行，才會跑音訊播放檢查。
+
+## 怪物 AI
+
+- 在 Godot 的 FileSystem 雙擊 `data/monsters/trees/` 下的 `.tres`，可用 LimboAI 編輯該狀態的行為樹。巡邏樹先嘗試察覺獵人，再執行巡邏。追擊樹依序檢查是否放棄追擊、是否看得見獵人，以及是否該前往最後目擊位置。
+- `data/monsters/monster_ai.gd` 定義狀態切換、感知、移動與戰鬥行動。`monster_action.gd` 的 `action` 欄位指定要執行的函式，函式接收一個 `delta` 參數。回傳 `false` 會讓 Selector 嘗試下一個分支。
+- `data/monsters/monsters.json` 定義各物種的攻擊、移動與受擊設定。帶有 `motion.hover` 的物種使用 `hover_patrol.tres`，並共用蓄力、出招、收招與硬直的行為樹。
 
 ## 室內圖塊與攀爬道具
 

@@ -1,0 +1,13 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://dd0rriiejgcmp"]
+
+[ext_resource type="Script" uid="uid://dma3xvf6kq1bs" path="res://data/monsters/monster_action.gd" id="1"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_vhoik"]
+
+[sub_resource type="BTAction" id="hover_attack"]
+script = ExtResource("1")
+action = &"hover_attack"
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_vhoik")
+root_task = SubResource("hover_attack")

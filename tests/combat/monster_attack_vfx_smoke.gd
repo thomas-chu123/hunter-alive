@@ -37,19 +37,20 @@ func check_melee_timing(level: Ruins) -> void:
 	monster.configure("dust_hare", Vector2(1020, 539), level.hunter)
 	level.add_child(monster)
 	monster.set_physics_process(false)
-	monster._start_strike()
+	monster._begin_windup(0.01)
+	monster.ai.tick(0.02)
 
 	var first := float(monster.combat_rules.strike_moments[0])
 	var second := float(monster.combat_rules.strike_moments[1])
 	var recharge := float(monster.combat_rules.double_windup_at)
 	monster.strike = float(monster.attack.active) * (1.0 - first - 0.001)
-	monster._update_strike()
+	monster.ai.tick(0.0)
 	check(monster.impact_index == 1 and monster._release_vfx_progress(first) == 0.0,
 		"first melee flare starts at the first hit")
 	check(monster._release_vfx_progress(recharge) == 1.0 and monster._between_double_hits(recharge),
 		"first crescent fades before the second windup")
 	monster.strike = float(monster.attack.active) * (1.0 - second - 0.001)
-	monster._update_strike()
+	monster.ai.tick(0.0)
 	check(monster.impact_index == 2 and monster._release_vfx_progress(second) == 0.0
 		and monster._release_vfx_progress(1.0) == 1.0, "second hit starts a fresh flare and fades by the end")
 	monster.queue_free()

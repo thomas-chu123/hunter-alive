@@ -1,0 +1,20 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://bvo1i8kwipqun"]
+
+[ext_resource type="Script" uid="uid://dma3xvf6kq1bs" path="res://data/monsters/monster_action.gd" id="1"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_t6ig0"]
+
+[sub_resource type="BTAction" id="notice_target"]
+script = ExtResource("1")
+action = &"notice_target"
+
+[sub_resource type="BTAction" id="patrol"]
+script = ExtResource("1")
+action = &"patrol"
+
+[sub_resource type="BTSelector" id="selector"]
+children = [SubResource("notice_target"), SubResource("patrol")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_t6ig0")
+root_task = SubResource("selector")

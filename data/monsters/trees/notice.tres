@@ -1,0 +1,13 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://dghbr25ur75h7"]
+
+[ext_resource type="Script" uid="uid://dma3xvf6kq1bs" path="res://data/monsters/monster_action.gd" id="1"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_xsx8d"]
+
+[sub_resource type="BTAction" id="wait_for_notice"]
+script = ExtResource("1")
+action = &"wait_for_notice"
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_xsx8d")
+root_task = SubResource("wait_for_notice")

@@ -5,15 +5,15 @@ signal disarmed(monster: Node2D)
 signal launched(origin: Vector2, direction: float, attack: Dictionary)
 signal phase_changed
 
+const MonsterAI := preload("res://data/monsters/monster_ai.gd")
 const Bestiary := preload("res://scripts/character/ruin_bestiary.gd")
 const Art := preload("res://scripts/character/ruin_sprite_art.gd")
 const EnemyAudio := preload("res://scripts/sound/ruin_enemy_audio.gd")
 const Effects := preload("res://scripts/effects/ruin_enemy_effects.gd")
-const Hunter := preload("res://scripts/character/ruin_hunter.gd")
 const HIT_FLASH := preload("res://scripts/effects/ruin_hit_flash.gdshader")
-enum State { PATROL, NOTICE, CHASE, WINDUP, STRIKE, RECOVER, RETURN, STAGGER }
+const State = MonsterAI.State
 enum AttackPose { IDLE = -1, ANTICIPATION, RELEASE, RECOVERY }
-enum HitResult { BLOCKED, DAMAGED, DISARMED }
+const HitResult = MonsterAI.HitResult
 
 var tier: int
 var species: String
@@ -56,9 +56,16 @@ var windup := 0.0
 var strike := 0.0
 var can_hit := false
 var profile: Dictionary
-var state := State.PATROL
+var ai := MonsterAI.new()
+var state: MonsterAI.State:
+	get:
+		return ai.current_state() as MonsterAI.State
+	set(value):
+		ai.request_state(value)
 var jump_delay := 0.0
-var perception := Blackboard.new()
+var perception: Blackboard:
+	get:
+		return ai.get_blackboard()
 var hover_patrol_time := 0.0
 var lost_sight := 0.0
 var blocked_time := 0.0
@@ -90,6 +97,11 @@ var bob_y := 0.0
 var stretch_y := 1.0
 var stretch_x := 1.0
 var sprint_lean := 0.0
+
+
+func _init() -> void:
+	ai.name = &"MonsterAI"
+	add_child(ai)
 
 
 func configure(kind: String, at: Vector2, hunter: CharacterBody2D, spawn_tier: int = 0, scale_override: Variant = null) -> void:
@@ -178,6 +190,7 @@ func _ready() -> void:
 	attack_voice = EnemyAudio.voice(EnemyAudio.mix.attack_gain_db)
 	add_child(step_voice)
 	add_child(attack_voice)
+	ai.start(self)
 
 
 func _exit_tree() -> void:
@@ -198,11 +211,10 @@ func _physics_process(delta: float) -> void:
 			actor_art.material = null
 	actor_art.queue_redraw()
 	hit_left = maxf(hit_left - delta, 0.0)
-	reacquire_left = maxf(reacquire_left - delta, 0)
 	recoil = move_toward(recoil, 0.0, delta * 38.0)
 	if not hover.is_empty():
 		var previous_x := position.x
-		_update_hover(delta)
+		ai.tick(delta)
 		if state != State.STAGGER and _attack_pose() == AttackPose.IDLE:
 			var travel_x := position.x - previous_x
 			if absf(travel_x) > delta * 12.0:
@@ -211,60 +223,7 @@ func _physics_process(delta: float) -> void:
 		_update_motion_art(delta, 0.0)
 		queue_redraw()
 		return
-	jump_delay = maxf(jump_delay - delta, 0)
-	velocity.y = minf(velocity.y + float(motion_rules.gravity) * delta, float(motion_rules.fall_speed))
-	var offset := target.position - position
-	var target_in_sight := absf(offset.x) <= float(profile.sight) and absf(offset.y) <= float(motion_rules.chase_height) and _clear_to_target()
-	if target_in_sight:
-		perception.set_var(&"last_seen", target.position)
-	lost_sight = 0.0 if target_in_sight else lost_sight + delta
-	requested_speed = 0.0
-	if state in [State.NOTICE, State.CHASE] and ((target_in_sight and not _inside_leash(target.position)) or not _inside_leash(position)):
-		_begin_return()
-	match state:
-		State.PATROL:
-			if target_in_sight and _can_engage():
-				state = State.NOTICE
-				notice_left = float(motion_rules.notice_time)
-				facing = signf(offset.x) if absf(offset.x) > 8.0 else facing
-			else:
-				_patrol()
-		State.NOTICE:
-			notice_left -= delta
-			if notice_left <= 0.0:
-				state = State.CHASE
-		State.CHASE:
-			if lost_sight > float(motion_rules.lost_sight_time):
-				_begin_return()
-			elif target_in_sight:
-				_chase(offset)
-			else:
-				var last_seen: Vector2 = perception.get_var(&"last_seen", position)
-				var remaining := last_seen - position
-				if absf(remaining.x) > 8.0:
-					_navigate(signf(remaining.x), float(profile.speed), remaining.y < -35.0)
-				else:
-					_begin_return()
-		State.WINDUP:
-			windup = maxf(0, windup - delta)
-			if windup <= 0:
-				_start_strike()
-		State.STRIKE:
-			strike = maxf(0, strike - delta)
-			_update_strike()
-			if strike <= 0:
-				_start_recovery(float(attack.recovery))
-		State.RECOVER:
-			recovery = maxf(0, recovery - delta)
-			if recovery <= 0 and is_on_floor():
-				if _inside_leash(target.position) and lost_sight <= float(motion_rules.lost_sight_time):
-					state = State.CHASE
-				else:
-					_begin_return()
-		State.RETURN:
-			_return_home()
-		State.STAGGER:
-			_update_stagger(delta, target_in_sight)
+	ai.tick(delta)
 
 	for idx in range(foot_dust.size() - 1, -1, -1):
 		foot_dust[idx].age += delta
@@ -272,163 +231,12 @@ func _physics_process(delta: float) -> void:
 		if foot_dust[idx].age >= foot_dust[idx].duration:
 			foot_dust.remove_at(idx)
 
-	var before := position
-	var rhythm_step := gait_phase * TAU
-	var stride_pulse := 1.0 + cos(rhythm_step) * 0.10 * gait_weight
-	velocity.x = move_toward(velocity.x, requested_speed * stride_pulse, float(profile.acceleration) * delta)
-	var budget := float(profile.leash)
-	# Clip chase steering to the territory edge, including the last movement step.
-	velocity.x = clampf(velocity.x, minf(0.0, (home.x - budget - position.x) / delta),
-		maxf(0.0, (home.x + budget - position.x) / delta))
-	move_and_slide()
-	var travel := absf(position.x - before.x)
+	var travel := ai.move_on_ground(delta)
 	_update_motion_art(delta, travel)
 	if walking:
 		_step_sound(travel, float(sound.spacing))
-	if state in [State.CHASE, State.RETURN]:
-		_check_progress(delta, travel)
-	if state == State.STRIKE and can_hit:
-		_try_hit()
-	if position.y > home.y + float(motion_rules.fall_reset_depth):
-		position = home
-		velocity = Vector2.ZERO
-		patrol_center = home.x
-		state = State.PATROL
-		strike = 0.0
-		windup = 0.0
-		recovery = 0.0
-		stagger_left = 0.0
-		can_hit = false
+	ai.after_ground_move(delta, travel)
 	queue_redraw()
-
-
-func _inside_leash(point: Vector2) -> bool:
-	return absf(point.x - home.x) <= float(profile.leash) and absf(point.y - home.y) <= float(motion_rules.chase_height)
-
-
-func _can_engage() -> bool:
-	if reacquire_left > 0.0 or not _inside_leash(target.position):
-		return false
-	if barrier_dir != 0.0 and (target.position.x - barrier_x) * barrier_dir > 0.0:
-		return false
-	barrier_dir = 0.0
-	return true
-
-
-func _patrol() -> void:
-	if not is_on_floor():
-		return
-	var radius := float(profile.patrol_radius)
-	if (position.x - patrol_center) * patrol_dir >= radius or not _can_walk(patrol_dir):
-		patrol_dir = -patrol_dir
-	if (position.x - patrol_center) * patrol_dir < radius and _can_walk(patrol_dir):
-		_move(patrol_dir * float(motion_rules.patrol_speed))
-
-
-func _chase(offset: Vector2) -> void:
-	if absf(offset.x) > 8.0:
-		facing = signf(offset.x)
-	var reach := float(_attack_value("trigger_range"))
-	var height: float = motion_rules.bolt_attack_height if _attack_value("mode") == "bolt" else motion_rules.melee_attack_height
-	if is_on_floor() and absf(offset.x) <= reach and absf(offset.y) <= height:
-		_begin_windup()
-	else:
-		_navigate(facing, float(profile.speed), offset.y < -35.0 and absf(offset.x) < 175.0)
-
-
-func _begin_return() -> void:
-	state = State.RETURN
-	blocked_time = 0.0
-	reacquire_left = float(motion_rules.reacquire_delay)
-	_move(0)
-
-
-func _return_home() -> void:
-	var offset := home - position
-	if absf(offset.x) < 17.0 and absf(offset.y) < 30.0 and is_on_floor():
-		_resume_patrol(home.x)
-		return
-	var direction := signf(offset.x) if absf(offset.x) > 9.0 else patrol_dir
-	_navigate(direction, float(profile.speed) * float(motion_rules.return_speed_multiplier), offset.y < -35.0,
-		offset.y > 35.0)
-
-
-func _resume_patrol(center: float) -> void:
-	var max_offset := float(profile.leash) - float(profile.patrol_radius) - 8.0
-	patrol_center = clampf(center, home.x - max_offset, home.x + max_offset)
-	state = State.PATROL
-	reacquire_left = float(motion_rules.reacquire_delay)
-	_move(0)
-
-
-func _check_progress(delta: float, travel: float) -> void:
-	if not is_on_floor() or travel >= 0.32:
-		blocked_time = 0.0
-		return
-	blocked_time += delta
-	if blocked_time < float(motion_rules.blocked_time):
-		return
-	if state == State.RETURN:
-		# A terrain change can close the route back; patrol the reachable floor.
-		_resume_patrol(position.x)
-	else:
-		barrier_dir = facing
-		barrier_x = position.x + barrier_dir * (float(profile.collider_width) * 0.5 + 21.0)
-		_begin_return()
-
-
-func _navigate(direction: float, speed: float, climb: bool, descend: bool = false) -> void:
-	if not is_on_floor():
-		_move(direction * speed)
-		return
-	var walkable := _can_walk(direction)
-	if (not walkable or climb) and jump_delay <= 0.0 and float(profile.jump) > 0.0:
-		jump_delay = float(motion_rules.jump_retry_delay)
-		if _find_landing(direction, speed, climb and walkable):
-			velocity.y = -float(profile.jump)
-			jump_delay = float(motion_rules.jump_cooldown)
-			_move(direction * speed, true)
-			return
-	if walkable or (descend and _can_drop(direction)):
-		_move(direction * speed)
-
-
-func _can_walk(direction: float) -> bool:
-	var half_width := float(profile.collider_width) * 0.5
-	var ahead := Vector2(direction * 13.0, 0.0)
-	if test_move(global_transform, ahead):
-		return false
-	var step := direction * (half_width + 16.0)
-	return not _terrain_ray(Vector2(step, -8.0), Vector2(step, 23.0)).is_empty()
-
-
-func _can_drop(direction: float) -> bool:
-	if float(profile.jump) <= 0.0 or test_move(global_transform, Vector2(direction * 16.0, 0)):
-		return false
-	var step := direction * (float(profile.collider_width) * 0.5 + 12.0)
-	return not _terrain_ray(Vector2(step, -8.0), Vector2(step, 84.0)).is_empty()
-
-
-func _find_landing(direction: float, speed: float, higher_only: bool) -> bool:
-	var jump := float(profile.jump)
-	var landing := KinematicCollision2D.new()
-	var origin := global_transform
-	var previous := Vector2.ZERO
-	var vx := direction * speed
-	var lowest := 44.0
-	var step_count := ceili((2.0 * jump / float(motion_rules.gravity) + 0.12) / float(motion_rules.landing_probe_step))
-	for index in range(1, step_count + 1):
-		var time := index * float(motion_rules.landing_probe_step)
-		var next := Vector2(vx * time, (float(motion_rules.gravity) * 0.5 * time - jump) * time)
-		if absf(position.x + next.x - home.x) > float(profile.leash) or next.y > lowest:
-			return false
-		if test_move(origin.translated(previous), next - previous, landing):
-			var endpoint := previous + landing.get_travel()
-			var distance := absf(endpoint.x)
-			return next.y > previous.y and landing.get_normal().y < -0.7 and distance > 37.0 and (
-				not higher_only or endpoint.y < -20.0)
-		previous = next
-	return false
 
 
 func _move(speed: float, launch: bool = false) -> void:
@@ -496,56 +304,15 @@ func _terrain_ray(from: Vector2, to: Vector2) -> Dictionary:
 
 
 func _attack_value(key: String) -> Variant:
-	var value: Variant = attack[key]
-	if not armed and attack.has("unarmed"):
-		value = attack.unarmed.get(key, value)
-	if key == "trigger_range" or key == "extent":
-		return float(value) * boss_scale
-	return value
+	return ai._attack_value(key)
 
 
 func _begin_windup(duration: float = -1.0) -> void:
-	state = State.WINDUP
-	windup_duration = float(_attack_value("windup")) if duration < 0 else duration
-	windup = windup_duration
-	ground_mark_valid = false
-	if _attack_value("mode") == "ground":
-		var mark_x: float = target.position.x if attack.get("target_mark", false) else position.x
-		var ground := _terrain_ray(Vector2(mark_x - position.x, -62), Vector2(mark_x - position.x, 90))
-		ground_mark_valid = not ground.is_empty()
-		if ground_mark_valid:
-			target_mark = ground.position
-	_move(0)
-
-
-func _start_strike() -> void:
-	state = State.STRIKE
-	strike = float(attack.active)
-	can_hit = false
-	impact_index = 0
-	_move(0)
+	ai._begin_windup(duration)
 
 
 func _strike_progress() -> float:
 	return 1.0 - strike / float(attack.active)
-
-
-func _update_strike() -> void:
-	var progress := _strike_progress()
-	var moments: Array = combat_rules.strike_moments
-	var hit_count := mini(int(attack.get("hits", 1)), moments.size())
-	if impact_index < hit_count and progress >= float(moments[impact_index]):
-		impact_index += 1
-		if _attack_value("mode") == "bolt":
-			var outlet := Vector2(facing * float(attack.outlet[0]), float(attack.outlet[1]))
-			if _terrain_ray(Vector2(0, outlet.y), outlet).is_empty():
-				launched.emit(position + outlet, facing, attack)
-				_attack_sound()
-		else:
-			can_hit = true
-			_attack_sound()
-	if progress >= float(combat_rules.strike_cutoff) or _between_double_hits(progress):
-		can_hit = false
 
 
 func _step_sound(distance: float, interval: float) -> void:
@@ -580,57 +347,8 @@ func _attack_sound() -> void:
 	EnemyAudio.play_attack(attack_voice, key, is_heavy)
 
 
-func _attack_area() -> Rect2:
-	var extent := float(_attack_value("extent"))
-	match _attack_value("mode"):
-		"ground":
-			return Rect2(target_mark + Vector2(-extent, -24), Vector2(2 * extent, 29))
-		"pollen":
-			return Rect2(position + Vector2(-extent, -10), Vector2(2 * extent, 132))
-		_:
-			if impact_index == 2:
-				extent += float(attack.get("second_hit_extent_bonus", 0.0))
-			var height := minf(102 * boss_scale, float(body_hitbox().size.y) + 5)
-			var x := position.x + (12.0 if facing > 0 else -extent)
-			return Rect2(x, position.y - height, extent - 12.0, height + 4.0)
-
-
-func _try_hit() -> void:
-	var mode: String = _attack_value("mode")
-	if mode == "ground" and (not ground_mark_valid or not target.is_on_floor()):
-		return
-	var height := Hunter.CROUCH_HEIGHT if target.crouching else Hunter.STANDING_HEIGHT
-	var bounds := Rect2(target.position - Vector2(12, height), Vector2(24, height))
-	if not _attack_area().intersects(bounds):
-		return
-	if mode != "ground" and not _clear_to_target():
-		return
-	if mode == "ground":
-		var origin := target_mark - position - Vector2(0, 12)
-		if not _terrain_ray(origin, target.position - position - Vector2(0, 12)).is_empty():
-			return
-	can_hit = false
-	match attack.get("hit_effect", ""):
-		"pollen":
-			target.apply_pollen()
-		"latch":
-			target.attach_leech()
-		"mud":
-			target.apply_mud()
-			target.hurt(target_mark.x, int(attack.damage), attack_kind)
-		_:
-			var source_x := position.x if mode != "ground" else target_mark.x
-			target.hurt(source_x, int(attack.damage), attack_kind)
-
-
 func _start_recovery(seconds: float) -> void:
-	state = State.RECOVER
-	windup = 0.0
-	strike = 0.0
-	can_hit = false
-	recovery_duration = seconds
-	recovery = seconds
-	_move(0)
+	ai._start_recovery(seconds)
 
 
 func _flinch(direction: float) -> void:
@@ -639,47 +357,8 @@ func _flinch(direction: float) -> void:
 	recoil = hit_direction * 3.0
 
 
-func _start_stagger(direction: float) -> void:
-	state = State.STAGGER
-	windup = 0.0
-	strike = 0.0
-	can_hit = false
-	stagger_left = float(hit_reaction.duration)
-	stagger_direction = signf(direction)
-	stagger_speed = float(hit_reaction.speed)
-	blocked_time = 0.0
-	velocity.x = 0.0
-
-
-func _update_stagger(delta: float, target_in_sight: bool) -> void:
-	stagger_left = maxf(stagger_left - delta, 0.0)
-	if stagger_left <= 0.0:
-		velocity.x = 0.0
-		if recovery > 0.0:
-			state = State.RECOVER
-		elif target_in_sight and _inside_leash(target.position):
-			state = State.CHASE
-		else:
-			_begin_return()
-		return
-	var resistance := float(hit_reaction.speed) * 0.65 / float(hit_reaction.duration)
-	stagger_speed = move_toward(stagger_speed, 0.0, resistance * delta)
-	if not hover.is_empty():
-		var motion := Vector2(stagger_speed * stagger_direction * delta, 0.0)
-		if not test_move(global_transform, motion):
-			hover_recoil = clampf(hover_recoil + motion.x, -float(hover.recoil_limit), float(hover.recoil_limit))
-		return
-	if is_on_floor() and not _can_walk(stagger_direction):
-		stagger_speed = 0.0
-	requested_speed = stagger_speed * stagger_direction
-	velocity.x = requested_speed
-
-
 func apply_equipment_push(direction: float, force: float) -> void:
-	if state == State.STAGGER and direction * stagger_direction > 0.0:
-		stagger_speed = maxf(stagger_speed, float(hit_reaction.speed) + force)
-	else:
-		velocity.x += direction * force
+	ai.apply_equipment_push(direction, force)
 
 
 func body_hitbox() -> Rect2:
@@ -705,71 +384,8 @@ func _configured_hitbox(config: Dictionary) -> Rect2:
 	return bounds
 
 
-func receive_hit(damage: int, weapon_hit: bool, projectile: bool = false, source_weapon: String = "", source_direction: float = 0.0) -> HitResult:
-	if health <= 0:
-		return HitResult.BLOCKED
-	flash = 0.15
-	var direction := source_direction
-	if is_zero_approx(direction):
-		direction = signf(position.x - target.position.x)
-		if is_zero_approx(direction):
-			direction = -facing
-
-	if weapon_hit and armed and windup > 0:
-		if combat.get("disarm_projectile_only", false) and not projectile:
-			return HitResult.BLOCKED
-		armed = false
-		_start_recovery(float(combat_rules.disarm_recovery))
-		_flinch(direction)
-		disarmed.emit(self)
-		return HitResult.DISARMED
-	var guard: String = combat.get("guard", "")
-	if guard == "closed" and recovery <= 0.0 and state != State.RECOVER:
-		var breaker: Dictionary = combat.get("guard_break", {})
-		if not breaker.is_empty() and source_weapon == breaker.weapon:
-			_start_recovery(float(breaker.recovery))
-		else:
-			return HitResult.BLOCKED
-	if armed and (guard == "seal" or (guard == "front_shield" and source_direction * facing < 0)):
-		return HitResult.BLOCKED
-
-	var before := health
-	var phase: Dictionary = combat.get("phase", {})
-	var threshold: float = phase.get("hp", max_health * float(phase.get("health_fraction", 0.0)))
-	var enters_phase := not phase.is_empty() and not second_phase and health - damage <= threshold
-	var raises_shield: bool = enters_phase and phase.get("raise_shield", false)
-	health = maxi(int(threshold) if raises_shield else 0, health - damage)
-	if health >= before and not raises_shield:
-		return HitResult.BLOCKED
-	if health == 0:
-		felled.emit(self)
-		queue_free()
-		return HitResult.DAMAGED
-	_flinch(direction)
-
-	# Phase changes and configured interruptions take priority over general stagger.
-	if enters_phase:
-		second_phase = true
-		if raises_shield:
-			armed = true
-			_start_recovery(float(phase.recovery))
-		else:
-			_begin_windup(float(phase.windup))
-		phase_changed.emit()
-	elif windup > 0 and _interrupts_windup(projectile, source_direction):
-		_start_recovery(float(combat.get("windup_interrupt_recovery", attack.recovery)))
-	elif not projectile and state not in [State.STRIKE, State.STAGGER] and (
-			windup <= 0.0 or hit_reaction.interrupt_windup):
-		_start_stagger(direction)
-	return HitResult.DAMAGED
-
-
-func _interrupts_windup(projectile: bool, source_direction: float) -> bool:
-	match combat.get("windup_interrupt", ""):
-		"any": return true
-		"projectile": return projectile
-		"rear": return source_direction * facing > 0
-	return false
+func receive_hit(damage: int, weapon_hit: bool, projectile: bool = false, source_weapon: String = "", source_direction: float = 0.0) -> MonsterAI.HitResult:
+	return ai.receive_hit(damage, weapon_hit, projectile, source_weapon, source_direction)
 
 
 func flash_blade_hit() -> void:
@@ -933,7 +549,7 @@ func _draw_attack_effect(size: Vector2) -> void:
 	elif strike > 0 and impact_index > 0:
 		var release := _release_vfx_progress(progress)
 		if mode == "melee":
-			var reach := _attack_area().size.x + 12.0
+			var reach := ai._attack_area().size.x + 12.0
 			Effects.sweep(self, size.y * 0.46, reach, facing, element, release, is_heavy, attack_kind)
 		elif mode == "pollen":
 			Effects.pollen(self, float(attack.extent), release)
@@ -943,34 +559,3 @@ func _release_vfx_progress(progress: float) -> float:
 	var start := float(combat_rules.strike_moments[impact_index - 1])
 	var end := float(combat_rules.double_windup_at) if impact_index == 1 and int(attack.get("hits", 1)) == 2 else 1.0
 	return clampf(inverse_lerp(start, end, progress), 0.0, 1.0)
-
-
-func _update_hover(delta: float) -> void:
-	if windup <= 0.0 and strike <= 0.0:
-		hover_patrol_time += delta
-	var base := home + Vector2(sin(hover_patrol_time * float(hover.horizontal_rate)) * float(profile.patrol_radius),
-		-float(hover.height) + sin(age * float(hover.bob_rate)) * float(hover.bob_height))
-	if state == State.STAGGER:
-		_update_stagger(delta, _inside_leash(target.position))
-		position = base + Vector2(hover_recoil, 0.0)
-		return
-	hover_recoil = move_toward(hover_recoil, 0.0, delta * float(hover.recoil_decay))
-	position = base + Vector2(hover_recoil, 0.0)
-	var offset := target.position - position
-	if windup > 0:
-		windup = maxf(0, windup - delta)
-		if windup == 0:
-			_start_strike()
-	elif strike > 0:
-		strike = maxf(0, strike - delta)
-		_update_strike()
-		if can_hit:
-			_try_hit()
-		if strike == 0:
-			_start_recovery(float(attack.recovery))
-	elif recovery > 0:
-		recovery = maxf(0, recovery - delta)
-	elif _inside_leash(target.position) and absf(offset.x) < float(_attack_value("trigger_range")) and absf(offset.y) < float(hover.attack_height) and _clear_to_target():
-		if absf(offset.x) > 8.0:
-			facing = signf(offset.x)
-		_begin_windup()
