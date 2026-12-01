@@ -42,21 +42,13 @@ func verify() -> void:
 		var region: Dictionary = Campaign.regions[i]
 		check(ResourceLoader.exists(Campaign.scene_path({"region": i, "stage": 0}))
 			and region.boss.level_bonus > 0 and region.boss.health_multiplier > 0, "region and boss: " + str(region.id))
-		var stages: Array = Campaign.scene_routes.regions[region.id].stages
-		for scene: String in [Campaign.scene_routes.regions[region.id].entry] + stages:
-			var brightness: Variant = stage_rules.get(scene.get_file().get_basename(), {}).get("ambient_brightness")
-			check((brightness is int or brightness is float) and brightness >= 1 and brightness <= 100,
-				"configured ambient brightness: " + scene)
-		check(stages.size() == Campaign.BOSS_STAGE, "configured stage count: " + str(region.id))
-		for stage in range(1, stages.size() + 1):
-			var path := Campaign.scene_path({"region": i, "stage": stage})
-			check(path == stages[stage - 1] and ResourceLoader.exists(path), "stage scene: " + path)
-			var expected := {}
-			if stage < stages.size():
-				expected = {"region": i, "stage": stage + 1}
-			elif i + 1 < Campaign.regions.size():
-				expected = {"region": i + 1, "stage": 1}
-			check(Campaign.next_stage(i, stage) == expected, "exit destination: " + path)
+		var entry: String = Campaign.SCENES[i]
+		var brightness: Variant = stage_rules.get(entry.get_file().get_basename(), {}).get("ambient_brightness")
+		check((brightness is int or brightness is float) and brightness >= 1 and brightness <= 100,
+			"configured ambient brightness: " + entry)
+		for old_stage in range(1, 6):
+			check(Campaign.scene_path({"region": i, "stage": old_stage}) == entry,
+				"old stage %d resumes at %s" % [old_stage, entry])
 	check(Progression.COLORS.size() > Progression.MAX_RANK, "each equipment rank has a frame color")
 	for profile: String in Trap.settings.cycle_seconds:
 		var packed := load("res://assets/environment/common/traps/%s.tscn" % profile) as PackedScene

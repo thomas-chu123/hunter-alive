@@ -78,11 +78,11 @@ func set_weather_from_stage(stage_name: String, immediate: bool = false) -> void
 		_apply_immediately(clear)
 		return
 
-	var rain: float = stage.get("rain", 0.0)
-	var storm: float = stage.get("storm", 0.0)
-	var wind: float = stage.get("windy", 0.0)
-	var snow: float = stage.get("snow", 0.0)
-	var lightning: float = stage.get("ligthning", 0.0)
+	var rain: float = float(stage.get("rain_percent", 0)) / 100.0
+	var storm: float = float(stage.get("storm_percent", 0)) / 100.0
+	var wind: float = float(stage.get("windy_percent", 0)) / 100.0
+	var snow: float = float(stage.get("snow_percent", 0)) / 100.0
+	var lightning: float = float(stage.get("ligthning_percent", 0)) / 100.0
 	if immediate:
 		_apply_immediately(WeatherData.new(rain, storm, wind, snow, lightning, sun))
 	else:

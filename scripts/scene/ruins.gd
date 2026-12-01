@@ -1015,9 +1015,6 @@ func _exit_unlocked() -> bool:
 
 
 func _use_exit() -> void:
-	if stage > 0:
-		_advance_stage()
-		return
 	match region:
 		Campaign.Region.TEMPLE:
 			if guardian_felled:
@@ -1154,29 +1151,16 @@ func _sync_region_gate() -> void:
 			landscape.portal_open = keeper_felled
 
 
-func _advance_stage() -> void:
-	if not landscape.portal_open:
-		_notice("擊倒首領後，出口才會開啟。", 3.0)
-		return
-	var destination := Campaign.next_stage(region, stage)
-	if not destination.is_empty():
-		_queue_region(destination.region, destination.stage)
-	elif CampSave.write(_checkpoint_state()) == OK:
-		_finish()
-	else:
-		_notice("無法保存通關進度，請重試。", 4.0)
-
-
-func _queue_region(destination: int, next_stage := 0) -> void:
+func _queue_region(destination: int) -> void:
 	if not transitioning:
 		transitioning = true
-		_change_region.call_deferred(destination, next_stage)
+		_change_region.call_deferred(destination)
 
 
-func _change_region(destination: int, next_stage := 0) -> void:
+func _change_region(destination: int) -> void:
 	var checkpoint := _checkpoint_state()
 	checkpoint["region"] = destination
-	checkpoint["stage"] = next_stage
+	checkpoint["stage"] = 0
 	checkpoint.erase("boss_felled")
 	var next := load(Campaign.scene_path(checkpoint)) as PackedScene
 	if next == null or CampSave.write(checkpoint) != OK:

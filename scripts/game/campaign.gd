@@ -18,19 +18,4 @@ static func scene_path(checkpoint: Dictionary) -> String:
 	var region: Variant = checkpoint.get("region", Region.TEMPLE)
 	if not region is int or region < 0 or region >= IDS.size():
 		region = Region.TEMPLE
-	var stage: Variant = checkpoint.get("stage", 1)
-	if stage is int and stage == 0:
-		return SCENES[region]
-	var stages: Array = scene_routes.regions[IDS[region]].stages
-	if not stage is int or stage < 1 or stage > stages.size():
-		stage = 1
-	return stages[stage - 1]
-
-
-static func next_stage(region: int, stage: int) -> Dictionary:
-	var stages: Array = scene_routes.regions[IDS[region]].stages
-	if stage < stages.size():
-		return {"region": region, "stage": stage + 1}
-	if region + 1 < IDS.size():
-		return {"region": region + 1, "stage": 1}
-	return {}
+	return SCENES[region]

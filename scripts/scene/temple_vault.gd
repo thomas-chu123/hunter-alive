@@ -3,7 +3,7 @@ extends "res://scripts/scene/ruins.gd"
 const Trap := preload("res://scripts/trap/trap_tile.gd")
 const SLAB_START := Vector2i(115, -9)
 const SLAB_WIDTH := 5
-static var vault: Dictionary = stage_rules.stages.ruins_1
+static var vault: Dictionary = stage_rules.temple_vault
 const WALL_X := 110
 const RELEASE := Vector2(2240, 60)
 const SLUICE := Vector2(2080, 540)
@@ -64,7 +64,7 @@ func _physics_process(delta: float) -> void:
 	_update_clash(delta)
 	if escape_time >= 0:
 		escape_time += delta
-		if escape_time >= float(vault.escape_delay) + loose_floor * float(vault.collapse_interval):
+		if escape_time >= float(vault.escape_delay) + loose_floor * (float(vault.collapse_interval_ms) / 1000.0):
 			terrain.erase_cell(Vector2i(133 - loose_floor, 3))
 			loose_floor += 1
 			if loose_floor == int(vault.collapse_tiles):
@@ -78,7 +78,7 @@ func _physics_process(delta: float) -> void:
 		if hunter.position.distance_to(Vector2(2350, -180)) < 400:
 			_notice("裂板正在下沉！退回斷柱，或隨它落下。", 2.2)
 	crack_time += delta
-	if crack_time >= vault.slab_delay:
+	if crack_time >= float(vault.slab_delay_ms) / 1000.0:
 		_collapse()
 
 
@@ -113,10 +113,18 @@ func _interact() -> void:
 			_notice("石匣底座下陷！向西拉開火盆旁的石栓，或落往下層。", 4)
 
 
+func _use_exit() -> void:
+	if _exit_unlocked():
+		_queue_region(Campaign.Region.CORRIDOR)
+
+
 func _update_stage_hud() -> void:
 	super()
-	objective_label.text = "幽暗森林　%d / %d\n沿繩索與浮石攀上樹冠，尋找東側的石門。" % [stage, Campaign.BOSS_STAGE]
-	if _at_sluice():
+	objective_label.text = "幽暗森林\n沿繩索與浮石攀上樹冠，尋找東側的石門。"
+	var door := _find_door()
+	if door != null and door.scene_exit:
+		prompt_label.text = "E　前往淹沒的迴廊"
+	elif _at_sluice():
 		prompt_label.text = "E　轉動洩水輪"
 	elif _nest_guarding_chest():
 		prompt_label.text = "鼴獸守著靴匣"
@@ -222,7 +230,7 @@ func _update_nest() -> void:
 	var mole := guardian
 	if stone_kill:
 		mole.profile = mole.profile.duplicate()
-		mole.profile.speed *= vault.agitated_speed_multiplier
+		mole.profile.speed *= float(vault.agitated_speed_percent) / 100.0
 		mole.modulate = Color("#e3bb91")
 		_notice("斷柱倒下，銅背鼴獸竄出！滾石的震動讓牠衝得更快。", 4)
 	else:

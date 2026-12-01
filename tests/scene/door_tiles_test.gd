@@ -15,15 +15,20 @@ func _initialize() -> void:
 
 func run() -> void:
 	check_tile_directions()
-	change_scene_to_file(Campaign.scene_path({}))
+	change_scene_to_file(Campaign.SCENES[Campaign.Region.CORRIDOR])
 	await scene_changed
 	var level := current_scene as Level
 	level.hunter.set_physics_process(false)
 	for monster in level.enemies:
 		monster.set_physics_process(false)
 		monster.global_position = Vector2(-1000, -1000)
+	var props := level.landscape.get_node("Props") as TileMapLayer
+	for tile_id in [1, 2, 3, 8]:
+		props.set_cell(Vector2i(15 + tile_id * 6, 27), 6, Vector2i.ZERO, tile_id)
+	props.set_cell(Vector2i(12, 27), 7, Vector2i.ZERO, 1)
+	props.update_internals()
 	var stops := get_nodes_in_group("door_stop_sight")
-	check(not stops.is_empty(), "Ruins 1 paints door stops from Props")
+	check(not stops.is_empty(), "The Props fixture paints door stops from Props")
 	if not stops.is_empty():
 		var stop := stops[0] as Door.DoorSight
 		level.hunter.global_position = stop.global_position + Vector2(-34, 40)
@@ -35,12 +40,12 @@ func run() -> void:
 	for door: Door in get_nodes_in_group("interactive_door"):
 		doors.append(door)
 	check(doors.size() == 4 and doors.map(func(door: Door) -> String: return door.door_name).has("場景變更門"),
-		"Ruins 1 paints four interactive door scenes from Props")
+		"The Props fixture paints four interactive door scenes from Props")
 	for door in doors:
 		if not door.scene_exit:
 			await check_door(level, door, observer)
 
-	var exit := level.landscape.portals[0] as Door
+	var exit := doors.filter(func(door: Door) -> bool: return door.scene_exit).front() as Door
 	if exit == null:
 		check(false, "the authored exit is an interactive door")
 		quit(1)
@@ -50,10 +55,10 @@ func run() -> void:
 	await press_e()
 	check(exit.motion == null and not level.transitioning, "E beyond reach does not bypass the exit animation")
 	hunter.global_position = exit.global_position + Vector2(-34, 0)
-	level.landscape.portal_open = false
+	level.lantern_found = false
 	await press_e()
 	check(exit.motion == null and not level.transitioning, "a locked exit stays closed")
-	level.landscape.portal_open = true
+	level.lantern_found = true
 	await press_e()
 	check(exit.motion != null and hunter.door_action and exit.opening_side == -1 and current_scene == level,
 		"E starts the hunter and exit animations before changing scenes")
@@ -61,9 +66,9 @@ func run() -> void:
 		await physics_frame
 		if current_scene is Level and current_scene != level:
 			break
-	check(current_scene != null and current_scene.scene_file_path == Campaign.scene_path({"stage": 2}),
-		"exit animation advances to Ruins 2")
-	check(Save.read().get("state", {}).get("stage") == 2, "exit saves the next stage checkpoint")
+	check(current_scene != null and current_scene.scene_file_path == Campaign.SCENES[Campaign.Region.COURT],
+		"exit animation advances to the Buried Court entrance")
+	check(Save.read().get("state", {}).get("stage") == 0, "exit saves the next stage checkpoint")
 	print("Door tests: %d failure(s)" % failures)
 	quit(0 if failures == 0 else 1)
 

@@ -16,8 +16,19 @@ func check(condition: bool, description: String) -> void:
 	print("%s %s" % ["PASS" if condition else "FAIL", description])
 
 
-func load_ruins(path: String) -> Ruins:
+func load_ruins(path: String, paint_awakening := false) -> Ruins:
 	var ruins := (load(path) as PackedScene).instantiate() as Ruins
+	if paint_awakening:
+		var layer := ruins.get_node("HunterThoughts") as TileMapLayer
+		var terrain := ruins.get_node("Landscape/Terrain") as TileMapLayer
+		var ground := terrain.get_used_cells().filter(func(cell: Vector2i) -> bool:
+			return cell.y == 27 and cell.x > 10 and terrain.get_cell_source_id(cell + Vector2i.UP) < 0)
+		var foot := terrain.position + terrain.map_to_local(ground.front()) - Vector2(0, 10)
+		var marker := layer.local_to_map(foot - layer.position)
+		for index in layer.tile_set.get_patterns_count():
+			layer.set_pattern(marker, layer.tile_set.get_pattern(index))
+			if layer.get_cell_tile_data(marker).get_custom_data("dialogue_cue") == "awakening":
+				break
 	root.add_child(ruins)
 	current_scene = ruins
 	return ruins
@@ -55,11 +66,16 @@ func check_dialogue(ruins: Ruins, cue: String, expected_lines: int) -> void:
 
 func run_checks() -> void:
 	var ruins := load_ruins("res://scenes/ruins/ruins.tscn")
+	check(ruins.hunter_thoughts.is_empty(), "the forest preserves its unpainted dialogue layer")
+	ruins.free()
+	ruins = load_ruins("res://scenes/ruins/ruins.tscn", true)
+	var village_point: Vector2 = ruins.hunter_thoughts.keys().front()
+	ruins.hunter.global_position = village_point + Vector2.UP * 8
 	await check_dialogue(ruins, "awakening", 4)
 	var layer := ruins.get_node("HunterThoughts") as TileMapLayer
 	check(not layer.visible and layer.get_child_count() == 0, "painted triggers are invisible and have no child nodes")
-	check(ruins.hunter_thoughts == {Vector2(950, 540): "awakening", Vector2(1100, 540): "stone_passage",
-		Vector2(2040, 340): "temple_overlook"}, "painted cells preserve all original trigger positions")
+	check(ruins.hunter_thoughts.get(village_point) == "awakening",
+		"the standalone forest registers a painted village dialogue trigger")
 	for i in layer.tile_set.get_patterns_count():
 		var pattern := layer.tile_set.get_pattern(i)
 		layer.set_pattern(Vector2i(-1, -1), pattern)
@@ -74,22 +90,8 @@ func run_checks() -> void:
 		await check_dialogue(ruins, cue, 2)
 	ruins.free()
 
-	set_meta(Ruins.CampSave.RESTORE_META, {})
-	ruins = load_ruins("res://scenes/ruins/ruins.tscn")
-	await wait_for_physics()
-	check(not is_instance_valid(ruins.npc_balloon) and ruins.heard_hunter_thoughts.has("awakening"),
-		"loading a camp skips the introductory dialogue")
-	ruins.free()
-
-	ruins = load_ruins("res://scenes/ruins/ruins_1.tscn")
-	var village_point := Vector2(50, 540)
-	check(ruins.hunter_thoughts.get(village_point) == "awakening", "ruins_1 loads the painted tile beside the villager")
-	ruins.hunter.global_position = village_point + Vector2.UP * 8
-	await check_dialogue(ruins, "awakening", 4)
-	ruins.free()
-
-	ruins = load_ruins("res://scenes/ruins/ruins_2.tscn")
-	check(ruins.hunter_thoughts.is_empty(), "unpainted stage starts without entry triggers")
+	ruins = load_ruins("res://scenes/flooded_corridor/flooded_corridor.tscn")
+	check(ruins.hunter_thoughts.is_empty(), "unpainted region starts without entry triggers")
 	ruins.free()
 	print("Hunter dialogue failures: %d" % failures)
 	quit(failures)

@@ -1,7 +1,7 @@
 extends SceneTree
 
 const Balloon := preload("res://scripts/ui/npc_dialogue_balloon.gd")
-const Temple := preload("res://scripts/scene/temple_vault.gd")
+const Level := preload("res://scripts/scene/ruins.gd")
 const Progression := preload("res://scripts/game/ruin_progression.gd")
 
 var failures := 0
@@ -17,19 +17,19 @@ func check(condition: bool, description: String) -> void:
 	print("%s %s" % ["PASS" if condition else "FAIL", description])
 
 
-func choose(ruins: Temple, cue: String) -> DialogueLine:
-	var greeting := await Temple.NPC_DIALOGUE.get_next_dialogue_line(cue, [ruins])
+func choose(ruins: Level, cue: String) -> DialogueLine:
+	var greeting := await Level.NPC_DIALOGUE.get_next_dialogue_line(cue, [ruins])
 	if greeting == null or greeting.responses.size() != 2:
 		check(false, "%s has an action and a leave option" % cue)
 		return null
-	var result := await Temple.NPC_DIALOGUE.get_next_dialogue_line(greeting.responses[0].next_id, [ruins])
+	var result := await Level.NPC_DIALOGUE.get_next_dialogue_line(greeting.responses[0].next_id, [ruins])
 	check(result != null and result.text == ruins.npc_feedback, "%s action runs through Dialogue Manager" % cue)
 	return result
 
 
 func run_checks() -> void:
-	var scene: PackedScene = load("res://scenes/ruins/ruins_1.tscn")
-	var ruins := scene.instantiate() as Temple
+	var scene: PackedScene = load("res://scenes/ruins/entry_level.tscn")
+	var ruins := scene.instantiate() as Level
 	root.add_child(ruins)
 	current_scene = ruins
 	var layer := ruins.npc_layer
@@ -53,7 +53,7 @@ func run_checks() -> void:
 		var cue: String = tile.get_custom_data("dialogue_cue")
 		cues[cue] = true
 		check(is_zero_approx(feet_offset), "%s sprite feet align with the interaction point" % cue)
-		var greeting := await Temple.NPC_DIALOGUE.get_next_dialogue_line(cue, [ruins])
+		var greeting := await Level.NPC_DIALOGUE.get_next_dialogue_line(cue, [ruins])
 		check(greeting != null and not greeting.character.is_empty() and not greeting.text.is_empty(),
 			"%s has a named greeting" % cue)
 	check(cues.size() == 15 and atlas.get_tiles_count() == 15, "TileSet contains 15 unique NPCs")
@@ -76,9 +76,13 @@ func run_checks() -> void:
 	check(layer.nearest_to(Vector2(-200, 540)) == null, "out-of-range interaction rejected")
 
 	# Exercise the overlap even when the authored Lia tile is moved elsewhere.
-	var door_test_cell := Vector2i(15, 27)
+	var door_test_cell := Vector2i(25, 27)
 	layer.set_pattern(door_test_cell, pattern_cues["lia"])
 	var lia_by_door := layer.to_global(layer.map_to_local(door_test_cell))
+	var props := ruins.landscape.get_node("Props") as TileMapLayer
+	var door_cell := props.local_to_map(props.to_local(lia_by_door + Vector2(40, 0)))
+	props.set_cell(door_cell, 6, Vector2i.ZERO, 1)
+	props.update_internals()
 	ruins.hunter.global_position = lia_by_door
 	var door := ruins._find_door()
 	check(door != null, "Lia and the wooden door have overlapping interaction ranges")
@@ -115,38 +119,38 @@ func run_checks() -> void:
 	var stock := ruins.inventory.size()
 	var original_inventory := ruins.inventory.duplicate()
 	while ruins.inventory.size() < Progression.bag_capacity(ruins.hunter.level):
-		ruins.inventory.append({"uid": -1, "item": Temple.NPC_GIFT, "rank": 1})
+		ruins.inventory.append({"uid": -1, "item": Level.NPC_GIFT, "rank": 1})
 	await choose(ruins, "martha")
 	check(not ruins.npc_gift_claimed, "full bag preserves the gift")
-	ruins.soul_balance = Temple.NPC_SHOP_PRICE
+	ruins.soul_balance = Level.NPC_SHOP_PRICE
 	await choose(ruins, "finn")
-	check(ruins.soul_balance == Temple.NPC_SHOP_PRICE, "full bag preserves shop payment")
+	check(ruins.soul_balance == Level.NPC_SHOP_PRICE, "full bag preserves shop payment")
 	ruins.inventory = original_inventory
 
 	await choose(ruins, "martha")
 	await choose(ruins, "martha")
-	check(ruins.inventory.size() == stock + 1 and ruins._first_item(Temple.NPC_GIFT) > 0, "gift adds exactly one item")
+	check(ruins.inventory.size() == stock + 1 and ruins._first_item(Level.NPC_GIFT) > 0, "gift adds exactly one item")
 	ruins.soul_balance = 0
 	await choose(ruins, "finn")
-	check(ruins._first_item(Temple.NPC_SHOP_ITEM) == 0 and ruins.soul_balance == 0, "insufficient funds gives no item")
+	check(ruins._first_item(Level.NPC_SHOP_ITEM) == 0 and ruins.soul_balance == 0, "insufficient funds gives no item")
 
 	await choose(ruins, "ed")
 	check(ruins.soul_balance == 0, "turn-in requires the letter")
 	await choose(ruins, "pip")
 	await choose(ruins, "pip")
 	ruins._update_hud()
-	check(ruins.letter_quest == Temple.LetterQuest.CARRYING and "皮普" in ruins.status_flags.text, "acceptance puts the letter objective in the HUD")
+	check(ruins.letter_quest == Level.LetterQuest.CARRYING and "皮普" in ruins.status_flags.text, "acceptance puts the letter objective in the HUD")
 	var active_checkpoint := ruins._checkpoint_state().duplicate(true)
-	ruins.letter_quest = Temple.LetterQuest.AVAILABLE
+	ruins.letter_quest = Level.LetterQuest.AVAILABLE
 	ruins._restore_camp(active_checkpoint)
-	check(ruins.letter_quest == Temple.LetterQuest.CARRYING, "an active quest survives checkpoint restore")
+	check(ruins.letter_quest == Level.LetterQuest.CARRYING, "an active quest survives checkpoint restore")
 	await choose(ruins, "ed")
 	await choose(ruins, "ed")
 	ruins._update_hud()
-	check(ruins.letter_quest == Temple.LetterQuest.DELIVERED and ruins.soul_balance == Temple.LETTER_REWARD and "皮普" not in ruins.status_flags.text,
+	check(ruins.letter_quest == Level.LetterQuest.DELIVERED and ruins.soul_balance == Level.LETTER_REWARD and "皮普" not in ruins.status_flags.text,
 		"turn-in consumes the letter, clears the objective and pays once")
 	await choose(ruins, "finn")
-	check(ruins._first_item(Temple.NPC_SHOP_ITEM) > 0 and ruins.soul_balance == Temple.LETTER_REWARD - Temple.NPC_SHOP_PRICE, "purchase exchanges souls for equipment")
+	check(ruins._first_item(Level.NPC_SHOP_ITEM) > 0 and ruins.soul_balance == Level.LETTER_REWARD - Level.NPC_SHOP_PRICE, "purchase exchanges souls for equipment")
 
 	ruins.hunter.health = 1
 	ruins.hunter.mana = 0
@@ -154,8 +158,8 @@ func run_checks() -> void:
 	check(ruins.hunter.health == ruins.hunter.max_health() and ruins.hunter.mana == 0, "healer restores HP without changing mana")
 	var saved := ruins._checkpoint_state().duplicate(true)
 	ruins._restore_camp({})
-	check(not ruins.npc_gift_claimed and ruins.letter_quest == Temple.LetterQuest.AVAILABLE, "legacy checkpoints default to unclaimed gift and available quest")
+	check(not ruins.npc_gift_claimed and ruins.letter_quest == Level.LetterQuest.AVAILABLE, "legacy checkpoints default to unclaimed gift and available quest")
 	ruins._restore_camp(saved)
-	check(ruins.npc_gift_claimed and ruins.letter_quest == Temple.LetterQuest.DELIVERED, "gift and completed quest survive checkpoint restore")
+	check(ruins.npc_gift_claimed and ruins.letter_quest == Level.LetterQuest.DELIVERED, "gift and completed quest survive checkpoint restore")
 	print("NPC checks finished with %d failures" % failures)
 	quit(1 if failures else 0)

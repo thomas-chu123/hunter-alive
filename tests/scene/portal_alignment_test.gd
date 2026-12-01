@@ -1,8 +1,7 @@
 extends SceneTree
 
 const Campaign := preload("res://scripts/game/campaign.gd")
-const PORTAL_SOURCE := 2
-const EXIT_TILE := 10
+const EXIT_TILES := [[6, 8], [0, 11], [0, 6]]
 
 var failures := 0
 
@@ -12,20 +11,20 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	for region in Campaign.IDS.size():
-		for stage in range(1, Campaign.BOSS_STAGE + 1):
-			check_scene(Campaign.scene_path({"region": region, "stage": stage}))
+	for region in EXIT_TILES.size():
+		check_scene(Campaign.SCENES[region], EXIT_TILES[region][0], EXIT_TILES[region][1])
 	await process_frame
 	quit(1 if failures else 0)
 
 
-func check_scene(path: String) -> void:
+func check_scene(path: String, source_id: int, tile_id: int) -> void:
 	var level := (load(path) as PackedScene).instantiate()
 	var terrain := level.get_node("Landscape/Terrain") as TileMapLayer
-	var traps := level.get_node("Landscape/Traps") as TileMapLayer
-	var portals := traps.get_used_cells_by_id(PORTAL_SOURCE, Vector2i.ZERO, EXIT_TILE)
+	var props := level.get_node("Landscape/Props") as TileMapLayer
+	var portals := props.get_used_cells_by_id(source_id, Vector2i.ZERO, tile_id)
+	check(portals.size() == 1, "%s paints one demo exit" % path)
 	for portal_cell in portals:
-		var portal_position := terrain.to_local(traps.to_global(traps.map_to_local(portal_cell)))
+		var portal_position := terrain.to_local(props.to_global(props.map_to_local(portal_cell)))
 		var ground_cell := terrain.local_to_map(portal_position + Vector2(0, 10))
 		var distance := 0
 		while distance < 10 and terrain.get_cell_tile_data(ground_cell + Vector2i(0, distance)) == null:

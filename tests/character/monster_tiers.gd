@@ -1,7 +1,6 @@
 extends SceneTree
 
 const Ruins := preload("res://scripts/scene/ruins.gd")
-const Vault := preload("res://scripts/scene/temple_vault.gd")
 const Tiles := preload("res://assets/monster/monster_tileset.tres")
 var failures := 0
 
@@ -150,34 +149,4 @@ func run() -> void:
 	check(level.drops.any(func(d): return d.kind == "blade" and d.rank == 1), "old checkpoint defaults to rank 1")
 	level.free()
 
-	var vault := (load(Ruins.Campaign.scene_path({})) as PackedScene).instantiate() as Vault
-	var vault_layer := vault.get_node("Landscape/Monster") as TileMapLayer
-	check(vault_layer.tile_set == Tiles,
-		"ruins_1 Monster layer inherits the shared five-tier painting palette")
-	for variant: Dictionary in Ruins.Bestiary.rules.tiers.variants:
-		var source := vault_layer.tile_set.get_source(int(variant.tile_source_id)) as TileSetScenesCollectionSource
-		check(source != null and source.resource_name == variant.name and source.get_scene_tiles_count() == base.get_scene_tiles_count(),
-			"ruins_1 palette offers %s with the full roster" % variant.name)
-	for cell in vault_layer.get_used_cells():
-		if vault_layer.get_cell_alternative_tile(cell) == 10 or vault_layer.get_cell_source_id(cell) == 5:
-			vault_layer.set_cell(cell, 4, Vector2i.ZERO, 10)
-	root.add_child(vault)
-	vault.hunter.position = vault.nest_position
-	vault._update_nest()
-	check(vault.guardian.tier == 5 and vault.guardian.health == 49, "delayed gold mole keeps painted tier")
-	check(vault.guardian.actor_art.scale == Vector2.ONE, "unconfigured monster uses 1.0 scale")
-	vault.free()
-
-	var giant_vault := (load(Ruins.Campaign.scene_path({})) as PackedScene).instantiate() as Vault
-	var giant_layer := giant_vault.get_node("Landscape/Monster") as TileMapLayer
-	for cell in giant_layer.get_used_cells():
-		if giant_layer.get_cell_alternative_tile(cell) == 10 or giant_layer.get_cell_source_id(cell) == 5:
-			giant_layer.set_cell(cell, 5, Vector2i.ZERO, 1)
-	root.add_child(giant_vault)
-	giant_vault.hunter.position = giant_vault.nest_position
-	giant_vault._update_nest()
-	check(is_instance_valid(giant_vault.guardian) and giant_vault.guardian.actor_art.scale == Vector2.ONE * 1.5
-		and giant_vault.guardian.tier == 5 and giant_vault.guardian.health == 49,
-		"delayed giant mole retains its scale and gold stats")
-	giant_vault.free()
 	quit(1 if failures else 0)

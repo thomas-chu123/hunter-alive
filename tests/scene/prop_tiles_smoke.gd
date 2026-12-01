@@ -37,6 +37,7 @@ func run() -> void:
 			enemy.set_physics_process(false)
 		check_props(level, region)
 		check_lighting(level)
+		check_floor_visibility(level)
 		if not output.is_empty():
 			await capture(level, level.landscape.campfires[0].global_position, "%d-camp" % region)
 			var focus := level.landscape.portals[0].global_position
@@ -52,14 +53,6 @@ func run() -> void:
 			await check_weapon_chest(level)
 		if region == Campaign.Region.VOLCANO:
 			await check_lava_tiles(level)
-
-	for region in Campaign.IDS.size():
-		for stage in range(1, Campaign.BOSS_STAGE + 1):
-			change_scene_to_file(Campaign.scene_path({"region": region, "stage": stage}))
-			await scene_changed
-			var level := current_scene as Ruins
-			check_lighting(level)
-			check_floor_visibility(level)
 
 	await check_moved_and_copied_props()
 	await check_reliquary()
@@ -271,8 +264,6 @@ func check_lighting(level: Ruins) -> void:
 func check_floor_visibility(level: Ruins) -> void:
 	var path := level.scene_file_path.get_file()
 	var visibility := level.get_node_or_null("FloorVisibility") as Ruins.FloorVisibility
-	if path == "ruins_1.tscn":
-		check(visibility == null, "the forest canopy is visible from the woodland floor")
 	if level.rules_for_scene().inside == 0:
 		check(visibility == null, "%s leaves the view open" % path)
 		return
@@ -281,13 +272,6 @@ func check_floor_visibility(level: Ruins) -> void:
 		return
 	check(visibility.visible_band(610.0) == visibility.visible_band(500.0),
 		"%s retains the ground floor when the hunter falls below it" % path)
-	if level.stage < Campaign.BOSS_STAGE:
-		check(visibility.visible_band(500.0) == Vector2(300.0, 560.0)
-			and visibility.visible_band(459.0) == Vector2(300.0, 560.0),
-			"%s shows the ground floor and its short steps without exposing the floor above" % path)
-		check(visibility.visible_band(290.0) == Vector2(60.0, 320.0)
-			and visibility.visible_band(-430.0) == Vector2(-INF, -400.0),
-			"%s changes floors across the slab and leaves the top floor open above" % path)
 	check(visibility.layer > 0 and visibility.layer < (level.health_hearts.get_canvas_layer_node() as CanvasLayer).layer,
 		"%s draws the darkness above the world and below the HUD" % path)
 	var upper_mask := visibility.get_child(0) as ColorRect

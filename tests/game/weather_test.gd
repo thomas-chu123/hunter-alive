@@ -20,7 +20,7 @@ func run() -> void:
 	check(snapshot.sun and snapshot.rain == 0.0, "autoload starts sunny")
 	snapshot.rain = 0.9
 	check(weather.current_weather.rain == 0.0, "returned snapshot is independent")
-	check(weather.load_stage_rules().get("stages", {}).has("ruins_1"), "stage rules parse as a dictionary")
+	check(weather.load_stage_rules().get("stages", {}).has("ruins"), "stage rules parse as a dictionary")
 	weather.set_weather(0.5, 0.3, 0.2, 0.1, 0.05, false)
 	weather._process(1.0)
 	check(is_equal_approx(weather.current_weather.rain, 0.25), "transition interpolates")

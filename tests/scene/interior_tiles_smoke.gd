@@ -5,7 +5,6 @@ const Surfaces := preload("res://assets/environment/common/terrain/interior_surf
 const Fixtures := preload("res://assets/environment/common/terrain/interior_fixtures_tileset.tres")
 const Props := preload("res://assets/environment/common/props/props_tileset.tres")
 const Hunter := preload("res://scripts/character/ruin_hunter.gd")
-const Campaign := preload("res://scripts/game/campaign.gd")
 const Landscape := preload("res://scripts/scene/ruin_landscape.gd")
 const FLOOR_Y := 280
 const PATTERNS := [
@@ -32,7 +31,6 @@ func _initialize() -> void:
 
 func run() -> void:
 	check_atlases()
-	check_stage_layers()
 	var room := Node2D.new()
 	root.add_child(room)
 	var ambient := CanvasModulate.new()
@@ -99,30 +97,6 @@ func run() -> void:
 	await check_stacked_rope(hunter, traversal)
 	room.free()
 	quit(1 if failures else 0)
-
-
-func check_stage_layers() -> void:
-	for region in Campaign.IDS.size():
-		for stage in range(1, Campaign.BOSS_STAGE + 1):
-			var path := Campaign.scene_path({"region": region, "stage": stage})
-			var level := (load(path) as PackedScene).instantiate()
-			var walls: TileMapLayer = level.get_node("Landscape/RoomWalls")
-			var fixtures: TileMapLayer = level.get_node("Landscape/RoomFixtures")
-			var terrain: TileMapLayer = level.get_node("Landscape/Terrain")
-			var valid := terrain.tile_set == Terrain and walls.tile_set == Surfaces \
-				and fixtures.tile_set == Fixtures and walls.z_index < fixtures.z_index
-			for layer: TileMapLayer in [terrain, walls, fixtures]:
-				for cell in layer.get_used_cells():
-					valid = valid and layer.tile_set.has_source(layer.get_cell_source_id(cell))
-			check(valid, "%s uses the assigned palettes and valid cell sources" % path)
-			if region == Campaign.Region.TEMPLE and stage == 1:
-				var anchor := walls.get_used_rect().end + Vector2i.ONE
-				walls.set_pattern(anchor, Surfaces.get_pattern(0))
-				fixtures.set_pattern(anchor, Fixtures.get_pattern(0))
-				check(walls.get_cell_source_id(anchor) == 1 and fixtures.get_cell_source_id(anchor) == 2
-					and fixtures.get_cell_atlas_coords(anchor) == Vector2i.ZERO,
-					"a stone doorway can share a wall cell on separate layers")
-			level.free()
 
 
 func check_atlases() -> void:

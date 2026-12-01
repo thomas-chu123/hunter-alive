@@ -1,7 +1,6 @@
 extends SceneTree
 
 const Ruins := preload("res://scripts/scene/ruins.gd")
-const Vault := preload("res://scripts/scene/temple_vault.gd")
 const Campaign := Ruins.Campaign
 var failures := 0
 
@@ -18,31 +17,11 @@ func check(ok: bool, label: String) -> void:
 func run() -> void:
 	# In-memory overrides last only for this test process.
 	Campaign.regions[0].presentation = {"stage_camera_top": -912, "brazier_min_gap": 211.0}
-	Vault.vault.normal_depth = 61.0
-	Vault.vault.drained_depth = 8.0
-	Vault.vault.ambient_brightness = 100
-	Ruins.stage_rules.stages.ruins.ambient_brightness = 1
 	change_scene_to_file(Campaign.scene_path({}))
 	await scene_changed
-	var level := current_scene as Vault
-	var vault_ambient := level.get_node("AmbientLight") as CanvasModulate
-	check(vault_ambient.color.is_equal_approx(Color.WHITE)
-		and level.background.self_modulate == vault_ambient.color,
-		"ruins_1 brightness 100 gives white ambient light and backdrop")
+	var level := current_scene as Ruins
 	check(level.camera.limit_top == -912 and level.landscape.brazier_min_gap == 211.0,
 		"regional presentation overrides camera and brazier defaults")
-	check(level.river_depth == 61.0, "vault starts at configured water depth")
-	Vault.vault.sluice_radius = 14
-	level.hunter.position = Vault.SLUICE + Vector2(15, 0)
-	check(not level._at_sluice(), "outside configured sluice radius")
-	level.hunter.position = Vault.SLUICE + Vector2(13, 0)
-	level._update_stage_hud()
-	check(level.prompt_label.text.contains("洩水輪"), "sluice prompt uses configured radius")
-	level._interact()
-	var saved := level._checkpoint_state()
-	level.river_depth = 40
-	level._restore_camp(saved)
-	check(level.drained and level.river_depth == 8.0, "sluice action and restored depth use vault rules")
 
 	var shot: Dictionary = Ruins.Armory.catalog.projectiles.arrow
 	shot.speed = 635
@@ -80,6 +59,7 @@ func run() -> void:
 	check(effect.radius == 77 and effect.duration == 0.12 and effect.tint == Ruins.HitEffects.GUARD_TINT,
 		"guard event uses configured radius, lifetime and tint")
 
+	Ruins.stage_rules.stages.ruins.ambient_brightness = 1
 	change_scene_to_file(Campaign.scene_path({"region": 0, "stage": 0}))
 	await scene_changed
 	var entry := current_scene as Ruins
@@ -88,7 +68,7 @@ func run() -> void:
 	var minimum_color := Color.BLACK.lerp(Color(rgb[0], rgb[1], rgb[2]).lerp(Color("#fff4e1"), 0.35), 1.0 / 33.0)
 	check(entry_ambient.color.is_equal_approx(minimum_color)
 		and entry.background.self_modulate == entry_ambient.color,
-		"ruins entry brightness 1 applies independently of ruins_1")
+		"ruins entry brightness 1 applies independently of entry_level")
 	Ruins.reward_rules.cache_equipment_by_region.ruins = ["copper_helm", "ram_boots"]
 	Ruins.reward_rules.cache_materials = 11
 	entry.hunter.global_position = entry.landscape.reliquaries[0].global_position
@@ -115,12 +95,16 @@ func run() -> void:
 
 func check_scene_lighting() -> void:
 	var weather := root.get_node("WorldWeather")
+	Ruins.stage_rules.stages.entry_level.merge({"weather_enable": 1, "rain_percent": 65}, true)
 	change_scene_to_file("res://scenes/ruins/entry_level.tscn")
 	await scene_changed
 	var outdoor := current_scene as Ruins
 	var sun := outdoor.get_node("Sunlight") as DirectionalLight2D
 	var ambient := outdoor.get_node("AmbientLight") as CanvasModulate
 	var shaft := outdoor.get_node("Landscape/SunShafts/SunColumnLight") as PointLight2D
+	check(is_equal_approx(weather.get_current_weather().rain, 0.65),
+		"entry_level applies configured rain before the first frame")
+	weather.set_default_weather()
 	var clear := ambient.color
 	var clear_sun := sun.energy
 	var clear_shaft := shaft.energy
@@ -138,13 +122,6 @@ func check_scene_lighting() -> void:
 	weather.set_default_weather()
 	check(ambient.color == clear and is_equal_approx(sun.energy, clear_sun)
 		and is_equal_approx(shaft.energy, clear_shaft), "clear weather restores outdoor lighting")
-
-	change_scene_to_file(Campaign.scene_path({"region": 0, "stage": 2}))
-	await scene_changed
-	var rainy := current_scene as Ruins
-	check(is_equal_approx(weather.get_current_weather().rain, 0.65)
-		and (rainy.get_node("Sunlight") as DirectionalLight2D).energy < clear_sun,
-		"ruins_2 applies configured rain before its first frame")
 
 	change_scene_to_file(Campaign.SCENES[Campaign.Region.CORRIDOR])
 	await scene_changed

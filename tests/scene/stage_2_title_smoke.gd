@@ -27,7 +27,7 @@ func run() -> void:
 		await scene_changed
 		var ruins = current_scene
 		check(ruins.scene_file_path == Campaign.scene_path({}) and ruins.stage == 1,
-			"New Game opens the configured first temple stage")
+			"New Game opens the configured ruins entrance")
 		ruins.materials = 7
 		ruins.collected_souls.append("lizard")
 		ruins.hunter.equipped_soul = "lizard"
@@ -58,6 +58,7 @@ func run() -> void:
 
 
 func at_camp(ruins: Node) -> void:
+	ruins.hunter.global_position = ruins.landscape.campfires[0].global_position
 	for frame in range(10):
 		await physics_frame
 	Input.action_press("hunt_interact")
