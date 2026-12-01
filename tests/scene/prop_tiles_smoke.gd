@@ -200,7 +200,7 @@ func check_brazier_art() -> void:
 
 
 func check_entry_braziers() -> void:
-	change_scene_to_file("res://scenes/ruins/entry_level.tscn")
+	change_scene_to_file("res://scenes/entry/entry.tscn")
 	await scene_changed
 	var props := current_scene.get_node("Landscape/Props") as TileMapLayer
 	check(props.get_used_cells_by_id(0, Vector2i.ZERO, Ruins.Landscape.BRAZIER_TILE_ID).is_empty(),

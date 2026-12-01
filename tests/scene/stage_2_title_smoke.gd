@@ -26,8 +26,8 @@ func run() -> void:
 		await press(title.new_game)
 		await scene_changed
 		var ruins = current_scene
-		check(ruins.scene_file_path == Campaign.scene_path({}) and ruins.stage == 1,
-			"New Game opens the configured ruins entrance")
+		check(ruins.scene_file_path == Campaign.ENTRY_SCENE,
+			"New Game opens the configured forest entry")
 		ruins.materials = 7
 		ruins.collected_souls.append("lizard")
 		ruins.hunter.equipped_soul = "lizard"
@@ -51,6 +51,7 @@ func run() -> void:
 	await press(title.continue_game)
 	await scene_changed
 	var restored = current_scene
+	check(restored.scene_file_path == Campaign.ENTRY_SCENE, "Continue returns to the forest entry")
 	check(restored.materials == 7 and restored.hunter.equipped_soul == "lizard", "Continue restores materials and wing soul")
 	check(restored.hunter.with_bow and restored.hunter.bow_level == 2, "Continue restores weapon selection and upgrades")
 	await hold_view()

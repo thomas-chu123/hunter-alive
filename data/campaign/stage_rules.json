@@ -6,7 +6,7 @@
 		"cache_radius": 65
 	},
 	"stages": {
-		"entry_level": {
+		"entry": {
 			"inside": 0,
 			"ambient_brightness": 80,
 			"weather_enable": 0,

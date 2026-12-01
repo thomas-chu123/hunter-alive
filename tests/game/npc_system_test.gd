@@ -28,7 +28,7 @@ func choose(ruins: Level, cue: String) -> DialogueLine:
 
 
 func run_checks() -> void:
-	var scene: PackedScene = load("res://scenes/ruins/entry_level.tscn")
+	var scene: PackedScene = load("res://scenes/entry/entry.tscn")
 	var ruins := scene.instantiate() as Level
 	root.add_child(ruins)
 	current_scene = ruins

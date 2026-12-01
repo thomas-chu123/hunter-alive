@@ -15,6 +15,28 @@ const ENTRY_SPAWN := Vector2(220.0, 526.0)
 var stream_time := 0.0
 
 
+func _exit_unlocked() -> bool:
+	return true
+
+
+func _use_exit() -> void:
+	_queue_region(Campaign.Region.TEMPLE)
+
+
+func _checkpoint_state() -> Dictionary:
+	var state := super()
+	state["stage"] = Campaign.INTRO_STAGE
+	return state
+
+
+func _update_hud() -> void:
+	super()
+	objective_label.text = "森林入口\n沿小徑向東，穿過木橋並尋找森林出口。"
+	var door := _find_door()
+	if door != null and door.scene_exit and _near_npc(door) == null:
+		prompt_label.text = "E　前往崩塌神殿"
+
+
 func _camp_start() -> Vector2:
 	if not landscape.campfires.is_empty():
 		return ENTRY_SPAWN

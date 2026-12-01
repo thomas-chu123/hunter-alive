@@ -1,6 +1,7 @@
 {
   "title": "res://scenes/title/title.tscn",
   "trap_course": "res://scenes/trap_course/trap_course.tscn",
+  "entry": "res://scenes/entry/entry.tscn",
   "regions": {
     "ruins": {
       "entry": "res://scenes/ruins/ruins.tscn"

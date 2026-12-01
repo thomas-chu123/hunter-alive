@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Campaign := preload("res://scripts/game/campaign.gd")
+const Entry := preload("res://scripts/scene/entry_level.gd")
 const Save := preload("res://scripts/game/camp_save.gd")
 const Level := preload("res://scripts/scene/ruins.gd")
 const Vault := preload("res://scripts/scene/temple_vault.gd")
@@ -23,11 +24,33 @@ func run() -> void:
 		quit(1)
 		return
 	current_scene._new_game()
+	await scene_changed
+	var entry := current_scene as Entry
+	if not check(entry != null and entry.scene_file_path == Campaign.ENTRY_SCENE,
+			"New Game opens the forest entry"):
+		quit(1)
+		return
+	check(Campaign.scene_path(Save.read().state) == Campaign.ENTRY_SCENE,
+		"a new checkpoint resumes at the forest entry")
+	var entry_exit := entry.landscape.portals[0] as Level.Door
+	if not check(entry_exit != null and entry_exit.scene_exit, "forest entry has an interactive exit"):
+		quit(1)
+		return
+	entry.materials = 3
+	move_to_exit(entry)
+	entry.hunter.global_position += Vector2(-34, 0)
+	entry._interact()
+	if not check(entry_exit.motion != null, "forest entry exit plays the door animation"):
+		quit(1)
+		return
+	await entry_exit.motion.finished
 	if not await wait_for_region(Campaign.Region.TEMPLE):
 		quit(1)
 		return
 	var level := current_scene as Level
-	check(level is Vault, "New Game opens the forest vault")
+	check(level is Vault and level.materials == 3, "forest entry leads to the vault and carries progress")
+	check(Campaign.scene_path(Save.read().state) == Campaign.SCENES[Campaign.Region.TEMPLE],
+		"clearing the entry saves the vault as the Continue destination")
 	check(level.has_node("Landscape/NPC") and level.has_node("Landscape/ForestEdges"),
 		"the standalone forest retains its NPC and boundary layers")
 	var exit := level.landscape.portals[0] as Level.Door

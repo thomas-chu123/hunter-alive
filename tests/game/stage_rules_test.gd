@@ -95,8 +95,8 @@ func run() -> void:
 
 func check_scene_lighting() -> void:
 	var weather := root.get_node("WorldWeather")
-	Ruins.stage_rules.stages.entry_level.merge({"weather_enable": 1, "rain_percent": 65}, true)
-	change_scene_to_file("res://scenes/ruins/entry_level.tscn")
+	Ruins.stage_rules.stages.entry.merge({"weather_enable": 1, "rain_percent": 65}, true)
+	change_scene_to_file("res://scenes/entry/entry.tscn")
 	await scene_changed
 	var outdoor := current_scene as Ruins
 	var sun := outdoor.get_node("Sunlight") as DirectionalLight2D

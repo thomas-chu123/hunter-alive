@@ -122,10 +122,11 @@ func _request_new() -> void:
 
 
 func _new_game() -> void:
-	if CampSave.write({}) != OK:
+	var state := {"region": Campaign.Region.TEMPLE, "stage": Campaign.INTRO_STAGE}
+	if CampSave.write(state) != OK:
 		_show_notice("無法建立營火存檔。")
 		return
-	_start_run({})
+	_start_run(state)
 
 
 func _continue() -> void:
