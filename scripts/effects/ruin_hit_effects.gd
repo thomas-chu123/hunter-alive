@@ -11,7 +11,6 @@ static var FIRE_DURATION: float = settings.durations.fire
 static var SHOCKWAVE_DURATION: float = settings.durations.shockwave
 static var STARBURST_DURATION: float = settings.durations.starburst
 static var SCAR_DURATION: float = settings.durations.scar
-static var SAMPLE_RATE: int = WeaponAudio.SAMPLE_RATE
 static var mix: Dictionary = WeaponAudio.settings.hunter_voice
 
 var bursts: Array[Dictionary] = []
@@ -66,13 +65,13 @@ func _ready() -> void:
 	flash_layer.add_child(flash_rect)
 	add_child(flash_layer)
 
-	hit_voice = _make_voice(_make_sound(false))
-	disarm_voice = _make_voice(_make_sound(true))
+	hit_voice = _make_voice(WeaponAudio.HUNTER_CLIPS["hit"])
+	disarm_voice = _make_voice(WeaponAudio.HUNTER_CLIPS["disarm"])
 	guard_voice = _make_voice(disarm_voice.stream)
-	swing_voice = _make_voice(_make_blade_sound(false))
-	finisher_voice = _make_voice(_make_blade_sound(true))
-	fire_voice = _make_voice(_make_projectile_sound(true))
-	bow_voice = _make_voice(_make_projectile_sound(false))
+	swing_voice = _make_voice(WeaponAudio.HUNTER_CLIPS["swing"])
+	finisher_voice = _make_voice(WeaponAudio.HUNTER_CLIPS["finisher"])
+	fire_voice = _make_voice(WeaponAudio.HUNTER_CLIPS["fire"])
+	bow_voice = _make_voice(WeaponAudio.HUNTER_CLIPS["bow"])
 
 
 func _make_voice(stream: AudioStream) -> AudioStreamPlayer:
@@ -110,9 +109,9 @@ func impact(point: Vector2, direction: float, disarm: bool) -> void:
 func release_weapon(weapon: String) -> void:
 	if weapon == "hunter_bow":
 		_play(bow_voice)
-	elif WeaponAudio.PROFILES.has(weapon):
+	elif WeaponAudio.WEAPON_CLIPS.has(weapon):
 		if not weapon_voices.has(weapon):
-			weapon_voices[weapon] = _make_voice(WeaponAudio.make_stream(weapon))
+			weapon_voices[weapon] = _make_voice(WeaponAudio.WEAPON_CLIPS[weapon])
 		_play(weapon_voices[weapon], mix.weapon_gain)
 
 
@@ -490,77 +489,3 @@ func _draw_slashes() -> void:
 				var sweep_s := lerpf(-1.1, 1.2, along_spark)
 				var spark_pos := Vector2(-10.0 + (reach + 10.0) * cos(sweep_s), 32.0 * sin(sweep_s))
 				slash_layer.draw_circle(spark_pos, 2.5 * fade, Color(1.0, 0.9, 0.6, fade * 0.8))
-
-
-func _make_sound(disarm: bool) -> AudioStreamWAV:
-	var random := RandomNumberGenerator.new()
-	random.seed = 78
-	var count := int(SAMPLE_RATE * (mix.disarm_duration if disarm else mix.hit_duration))
-	var data := PackedByteArray()
-	data.resize(count * 2)
-	for i in range(count):
-		var time := float(i) / SAMPLE_RATE
-		var thump := sin(TAU * (140.0 * time - 210.0 * time * time)) * exp(-24.0 * time)
-		var bass := sin(TAU * (65.0 * time)) * exp(-14.0 * time) * 0.55
-		var crack := random.randf_range(-1, 1) * exp(-76.0 * time)
-		var ring := sin(TAU * 1370 * time) * exp(-20.0 * time) if disarm else 0.0
-		var wave := (0.45 * thump + 0.35 * bass + 0.30 * crack + 0.35 * ring) * minf(1, time * 2400)
-		data.encode_s16(i * 2, int(clampf(wave, -1, 1) * 32767.0))
-	var stream := AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = SAMPLE_RATE
-	stream.data = data
-	return stream
-
-
-func _make_blade_sound(heavy: bool) -> AudioStreamWAV:
-	var random := RandomNumberGenerator.new()
-	random.seed = 459
-	var count := int(SAMPLE_RATE * (mix.heavy_duration if heavy else mix.swing_duration))
-	var data := PackedByteArray()
-	data.resize(count * 2)
-	var previous := 0.0
-	for index in range(count):
-		var time := float(index) / SAMPLE_RATE
-		var noise := random.randf_range(-1, 1)
-		var air := (noise - previous * 0.80) * exp(-time * 33.0)
-		previous = noise
-		var metal := sin(TAU * (1820.0 * time - 3800.0 * time * time)) * exp(-time * 28.0)
-		var wave := (0.24 * air + 0.20 * metal) * minf(time * 200.0, 1.0)
-		if heavy:
-			var sub_bass := sin(TAU * (58.0 * time - 45.0 * time * time)) * exp(-time * 12.0)
-			var weight := sin(TAU * (108.0 * time - 120.0 * time * time)) * exp(-time * 18.0)
-			wave += (0.65 * weight + 0.45 * sub_bass + noise * 0.32 * exp(-time * 85.0)) * minf(time * 2400.0, 1.0)
-		data.encode_s16(index * 2, int(clampf(wave, -1.0, 1.0) * 32767.0))
-	var stream := AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = SAMPLE_RATE
-	stream.data = data
-	return stream
-
-
-func _make_projectile_sound(fire: bool) -> AudioStreamWAV:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 219
-	var data := PackedByteArray()
-	var count := int(SAMPLE_RATE * (mix.fire_duration if fire else mix.bow_duration))
-	data.resize(count * 2)
-	var filtered := 0.0
-	for index in range(count):
-		var t := float(index) / SAMPLE_RATE
-		var noise := rng.randf_range(-1.0, 1.0)
-		filtered = lerpf(filtered, noise, 0.18)
-		var wave: float
-		if fire:
-			var sub := sin(TAU * (52.0 * t)) * exp(-12.0 * t) * 0.45
-			wave = 0.65 * sin(TAU * (108.0 * t - 110.0 * t * t)) * exp(-15.0 * t) + sub
-			wave += (0.85 * filtered + 0.22 * noise) * exp(-19.0 * t)
-		else:
-			wave = (0.41 * sin(TAU * (294.0 * t - 290.0 * t * t))
-				+ 0.15 * sin(TAU * 881.0 * t)) * exp(-35.0 * t) + 0.3 * noise * exp(-84.0 * t)
-		data.encode_s16(index * 2, int(clampf(wave * minf(1.0, t * 1500), -1.0, 1.0) * 32767.0))
-	var stream := AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = SAMPLE_RATE
-	stream.data = data
-	return stream

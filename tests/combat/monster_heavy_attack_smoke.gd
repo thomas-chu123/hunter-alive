@@ -21,11 +21,14 @@ func check(condition: bool, message: String) -> void:
 
 
 func run() -> void:
-	# 1. Test EnemyAudio Heavy Impact Sound synthesis
+	# 1. Test the imported heavy impact clip
 	print("--- Testing Monster Heavy Attack Sound ---")
-	check(EnemyAudio.heavy_slam_stream != null, "Heavy slam audio stream synthesized successfully")
-	check(EnemyAudio.heavy_slam_stream.data.size() > 5000, "Heavy slam stream has sufficient waveform sample data")
-	check(EnemyAudio.heavy_slam_stream.format == AudioStreamWAV.FORMAT_16_BITS, "Heavy slam stream uses 16-bit PCM audio")
+	var heavy_slam := EnemyAudio.heavy_slam_stream
+	check(heavy_slam is AudioStreamWAV, "Heavy slam loads a WAV asset")
+	check(heavy_slam != null and heavy_slam.resource_path == EnemyAudio.settings.monster_heavy_clip,
+		"Heavy slam loads the configured asset")
+	check(heavy_slam != null and absf(heavy_slam.get_length() - 0.32) < 0.001,
+		"Heavy slam preserves its 320 ms playback length")
 
 	var ruins = RuinsScene.instantiate()
 	root.add_child(ruins)

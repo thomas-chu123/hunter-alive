@@ -28,10 +28,10 @@ func verify() -> void:
 	check(hunter.unlocked_weapons == Equipment.STARTING_WEAPONS, "initial loadout matches catalog")
 	for id in Equipment.catalog_ids():
 		check(Equipment.item(id).size() == 3 and Equipment.icon(id) != null, "equipment metadata and icon: " + id)
-	for id in WeaponAudio.PROFILES:
-		var stream := WeaponAudio.make_stream(id)
-		check(absf(stream.get_length() - WeaponAudio.PROFILES[id].duration) <= 1.0 / stream.mix_rate,
-			"generated sample duration: " + id)
+	for id: String in WeaponAudio.settings.weapon_clips:
+		check_audio_clip(WeaponAudio.WEAPON_CLIPS[id], WeaponAudio.settings.weapon_clips[id])
+	for id: String in WeaponAudio.settings.hunter_clips:
+		check_audio_clip(WeaponAudio.HUNTER_CLIPS[id], WeaponAudio.settings.hunter_clips[id])
 	for path in Music.TRACKS + Music.BOSS_TRACKS:
 		check(load(path) is AudioStream, "music stream: " + str(path))
 	check(ProjectSettings.get_setting("application/run/main_scene") == Campaign.TITLE_SCENE
@@ -63,3 +63,9 @@ func verify() -> void:
 	override_tile.free()
 	hunter.free()
 	quit(1 if failures else 0)
+
+
+
+func check_audio_clip(clip: AudioStream, path: String) -> void:
+	check(clip is AudioStreamWAV and clip.resource_path == path and clip.get_length() > 0.0,
+		"file-backed sound effect: " + path)
