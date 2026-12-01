@@ -7,14 +7,16 @@
 => END
 
 ~ bruno
-布魯諾: 要是撿到工坊素材，可以帶回營火修整裝備。敲刀背時要聽聲音，聲音發悶就得停。
+布魯諾: 把工坊素材帶來，我可以改造武器。魂幣也能用來強化裝備或提升你的能力。
+- 打開工坊
+	do npc_request_service("bruno")
+- 道別
 => END
 
 ~ finn
-芬恩: 我拿換來的鱗紗兜帽做生意。你有 {{ soul_balance }} 魂幣。
-- 買鱗紗兜帽（8 魂幣）
-	do npc_buy_hood()
-	芬恩: {{ npc_feedback }}
+芬恩: 我有適合你目前等級的裝備，也收購你用不到的裝備。你有 {{ soul_balance }} 枚魂幣。
+- 查看商品與出售裝備
+	do npc_request_service("finn")
 - 道別
 => END
 
@@ -32,7 +34,7 @@
 
 ~ lia
 莉亞: 坐一下，讓我看看你的傷口。
-- 包紮傷口（免費恢復體力）
+- 包紮傷口（{{ npc_heal_cost() }} 枚魂幣）
 	do npc_heal()
 	莉亞: {{ npc_feedback }}
 - 道別

@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Ruins := preload("res://scripts/scene/ruins.gd")
+const Save := preload("res://scripts/game/camp_save.gd")
 
 var failures := 0
 
@@ -13,30 +14,46 @@ func run() -> void:
 	change_scene_to_file("res://scenes/ruins/ruins.tscn")
 	await scene_changed
 	var level: Ruins = current_scene
+	level.hunter.global_position = level.landscape.campfires[0].global_position
 	await frames(24)
 	Input.action_press("hunt_interact")
 	await frames(2)
 	Input.action_release("hunt_interact")
-	check(level.camp_menu.visible and level.camp_rest.icon != null and level.camp_level_up.icon != null,
-		"camp interaction opens the service cards")
-	var growth := level.camp_level_up.get_parent()
-	var smithy := level.camp_knife.get_parent()
-	check(growth != smithy and growth != level.camp_rest.get_parent() and smithy == level.camp_bow.get_parent()
-		and smithy == level.forge_fang.get_parent() and smithy != level.camp_rank_items.get_parent(),
+	check(level.camp_menu.visible and not level.workshop_menu.visible and not level.shop_menu.visible
+		and not level.owned_equipment.has("linen_hood"), "camp only opens its rest and save controls")
+	level.hunter.health = 1
+	level.materials = 1
+	var save_button := level.camp_rest.get_parent().get_child(level.camp_rest.get_index() + 1) as Button
+	check(save_button.text == "存檔", "camp offers a standalone save")
+	save_button.grab_focus()
+	await enter()
+	check(level.hunter.health == 1 and Save.read().get("state", {}).get("materials", 0) == 1,
+		"standalone save writes a checkpoint without resting")
+	level.camp_rest.grab_focus()
+	await enter()
+	check(level.hunter.health == level.hunter.max_health(), "rest card restores health")
+	level.camp_leave.grab_focus()
+	await enter()
+	check(not level.camp_menu.visible and level.hunter.is_physics_processing(), "return button resumes exploration")
+	level._set_workshop_open(true)
+	var growth := level.workshop_level_up.get_parent()
+	var smithy := level.workshop_knife.get_parent()
+	check(growth != smithy and growth != level.camp_rest.get_parent() and smithy == level.workshop_bow.get_parent()
+		and smithy == level.forge_fang.get_parent() and smithy != level.workshop_items.get_parent(),
 		"character growth, weapon modification and equipment ranks have distinct sections")
 	var divider := level.camp_menu.find_child("CampDivider", true, false) as TextureRect
 	check(divider.texture == preload("res://assets/ui/camp/ember_divider.png")
 		and level.camp_rest.icon == preload("res://assets/ui/camp/hearth.png")
-		and level.camp_level_up.icon == preload("res://assets/ui/camp/growth.png"), "camp uses its own divider and two illustrated symbols")
-	for button: Button in [level.camp_rest, level.camp_level_up, level.camp_knife, level.camp_rank_up, level.camp_leave]:
+		and level.workshop_level_up.icon == preload("res://assets/ui/camp/growth.png"), "camp uses its own divider and two illustrated symbols")
+	for button: Button in [level.camp_rest, level.workshop_level_up, level.workshop_knife, level.workshop_rank_up, level.camp_leave]:
 		check(button.get_theme_stylebox("normal") is StyleBoxTexture, "raised button artwork on " + button.text)
 	level._grant_equipment("ember_staff")
 	level.soul_balance = 26
 	level.materials = 4
-	level._update_camp_menu()
+	level._update_workshop()
 	await frames(36)
 
-	var inventory := level.camp_rank_items
+	var inventory := level.workshop_items
 	var item_index := inventory.item_count - 1
 	check(inventory.get_item_icon(item_index) != null, "workshop displays ranked equipment artwork")
 	if DisplayServer.get_name() == "headless":
@@ -51,43 +68,39 @@ func run() -> void:
 		pointer = pointer.duplicate()
 		pointer.pressed = false
 		root.push_input(pointer, true)
-	check(level.camp_selected_item.text == "+1 餘火魔法杖"
+	check(level.workshop_selection.text == "+1 餘火魔法杖"
 		and inventory.get_item_text(item_index) == "+1 餘火魔法杖"
 		and inventory.get_item_tooltip(item_index) == "+1 餘火魔法杖"
-		and level.camp_rank_up.text == "+1 → +2　花費 10 魂", "workshop uses numeric ranks for the tile, tooltip and upgrade action")
+		and level.workshop_rank_up.text == "+1 → +2　花費 10 魂", "workshop uses numeric ranks for the tile, tooltip and upgrade action")
 	await frames(44)
-	level.camp_rank_up.grab_focus()
+	level.workshop_rank_up.grab_focus()
 	await enter()
-	check(level.camp_selected_item.text == "+2 餘火魔法杖" and level.soul_balance == 16,
+	check(level.workshop_selection.text == "+2 餘火魔法杖" and level.soul_balance == 16,
 		"upgrading the selected tile refreshes its rank and soul cost")
 	await frames(45)
 	for rank in range(3, 6):
 		level._grant_equipment("ember_staff", rank, true)
-	level._update_camp_menu()
+	level._update_workshop()
 	for rank in range(3, 6):
 		check(inventory.get_item_text(item_index + rank - 2) == "+%d 餘火魔法杖" % rank,
 			"workshop shows the numeric name for rank %d" % rank)
 	inventory.select(inventory.item_count - 1)
 	inventory.item_selected.emit(inventory.item_count - 1)
-	check(level.camp_rank_up.disabled and level.camp_rank_up.text == "已達 +5", "max rank uses numeric text")
+	check(level.workshop_rank_up.disabled and level.workshop_rank_up.text == "已達 +5", "max rank uses numeric text")
 	await frames(40)
 	var base_level := level.hunter.level
 	var base_weapon := level.hunter.knife_level
-	level.camp_level_up.grab_focus()
+	level.workshop_level_up.grab_focus()
 	await enter()
 	check(level.hunter.level == base_level + 1 and level.hunter.knife_level == base_weapon
 		and level.soul_balance == 6 and level.materials == 4, "growth spends souls and raises only character level")
-	level.camp_knife.grab_focus()
+	level.workshop_knife.grab_focus()
 	await enter()
 	check(level.hunter.knife_level == base_weapon + 1 and level.hunter.level == base_level + 1
 		and level.materials == 2 and level.soul_balance == 6, "weapon modification spends materials independently")
-	level.camp_rest.grab_focus()
+	level.workshop_leave.grab_focus()
 	await enter()
-	check(level.camp_rest.has_focus() and level.hunter.health == level.hunter.max_health(), "rest card restores health")
-	await frames(30)
-	level.camp_leave.grab_focus()
-	await enter()
-	check(not level.camp_menu.visible and level.hunter.is_physics_processing(), "return button resumes exploration")
+	check(not level.workshop_menu.visible and level.hunter.is_physics_processing(), "leaving the workshop resumes exploration")
 
 	level.hunter.select_weapon("ember_staff")
 	level.camera.zoom = Vector2.ONE * 2.45

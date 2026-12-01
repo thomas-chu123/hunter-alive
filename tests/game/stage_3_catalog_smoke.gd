@@ -36,9 +36,8 @@ func run() -> void:
 			area._interact()
 			check(area.owned_equipment.has(chest.equipment_id), "interacting with chest grants " + chest.equipment_id)
 		if region == Campaign.Region.TEMPLE:
-			area.hunter.position = area.landscape.campfires[0].global_position
-			area._interact()
-			area._set_camp_open(false)
+			area._set_workshop_open(true)
+			area._set_workshop_open(false)
 			area.hunter.set_physics_process(false)
 			area.hunter.position = area.landscape.reliquaries[0].global_position
 			area._interact()
@@ -61,7 +60,9 @@ func run() -> void:
 			area.hunter.position = drop.at + Vector2(0, 25)
 			area._collect_drops()
 		if region == Campaign.Region.TEMPLE:
+			area._set_workshop_open(true)
 			area._forge_fang_dagger()
+			area._set_workshop_open(false)
 			check(area.owned_equipment.has("fang_dagger") and area.owned_equipment.has("root_blade"),
 				"forge and disarm grant two distinct weapons")
 		state = area._checkpoint_state()

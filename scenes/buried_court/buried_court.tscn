@@ -75,6 +75,7 @@ z_index = -2
 collision_enabled = false
 
 [node name="NPC" type="TileMapLayer" parent="Landscape"]
+tile_map_data = PackedByteArray("AAAPABsAAAABAAAAAAAKABsAAAACAAAAAAAFABsAAAABAAEAAAA=")
 tile_set = ExtResource("npc_tileset")
 position = Vector2(0, -10)
 collision_enabled = false

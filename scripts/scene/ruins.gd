@@ -24,8 +24,8 @@ const NPC_DIALOGUE := preload("res://data/dialogue/villagers.dialogue")
 const HUNTER_DIALOGUE := preload("res://data/dialogue/hunter.dialogue")
 const HUNTER_THOUGHT_RADIUS := 36.0
 const NPC_GIFT := "stonegrip_gloves"
-const NPC_SHOP_ITEM := "scaleveil_hood"
-const NPC_SHOP_PRICE := 8
+const SHOP_STOCK_SIZE := 5
+const HEAL_COST_STEP := 3
 const LETTER_REWARD := 8
 enum LetterQuest { AVAILABLE, CARRYING, DELIVERED }
 const SOFT_LIGHT := preload("res://assets/environment/common/props/soft_light.tres")
@@ -118,6 +118,7 @@ var camp_menu: CenterContainer
 var camp_closed_frame := -1
 @onready var npc_layer := get_node_or_null("Landscape/NPC") as NpcTileMap
 var npc_balloon: Node
+var pending_npc_service: String
 var hunter_thoughts: Dictionary[Vector2, String] = {}
 var heard_hunter_thoughts: Dictionary[String, bool] = {}
 var npc_gift_claimed := false
@@ -125,17 +126,29 @@ var letter_quest := LetterQuest.AVAILABLE
 var npc_feedback := ""
 var camp_stock: Label
 var camp_rest: Button
-var camp_knife: Button
-var camp_bow: Button
-var camp_level_up: Button
-var camp_rank_items: ItemList
-var camp_selected_item: Label
 var camp_leave: Button
 var camp_save_exit: Button
-var camp_rank_up: Button
-var camp_salvage: Button
+var workshop_menu: CenterContainer
+var workshop_stock: Label
+var workshop_leave: Button
+var shop_menu: CenterContainer
+var shop_stock: Label
+var shop_offers := PackedStringArray()
+var shop_level := -1
+var shop_buy_items: ItemList
+var shop_sell_items: ItemList
+var shop_buy: Button
+var shop_sell: Button
+var shop_leave: Button
+var workshop_knife: Button
+var workshop_bow: Button
+var workshop_level_up: Button
+var workshop_items: ItemList
+var workshop_selection: Label
+var workshop_rank_up: Button
 var pause_menu: CenterContainer
 var pause_volume: HSlider
+var pause_previous_area: Button
 var pause_fullscreen: CheckButton
 var gear_menu: CenterContainer
 var gear_portrait: TextureRect
@@ -318,14 +331,14 @@ func _process(delta: float) -> void:
 			prompt_label.text = "E　交談　%s" % npc.get_custom_data("npc_name")
 		elif door != null:
 			_update_door_prompt(door)
-		if is_instance_valid(npc_balloon):
+		if is_instance_valid(npc_balloon) or _service_menu_visible():
 			prompt_label.text = ""
 	enemy_projectile_layer.queue_redraw()
 	queue_redraw()
 
 
 func _physics_process(delta: float) -> void:
-	if completed or transitioning or restarting or camp_menu.visible or gear_menu.visible or pause_menu.visible or is_instance_valid(npc_balloon):
+	if completed or transitioning or restarting or _service_menu_visible() or gear_menu.visible or pause_menu.visible or is_instance_valid(npc_balloon):
 		return
 	if hunter.position.y > 790:
 		_on_hunter_defeated()
@@ -355,13 +368,18 @@ func _input(event: InputEvent) -> void:
 				elif key == KEY_D and not destroy_item.disabled:
 					_ask_destroy_item()
 			return
-	if not completed and not restarting and not camp_menu.visible and not pause_menu.visible:
+	if not completed and not restarting and not _service_menu_visible() and not pause_menu.visible:
 		if event.is_action_pressed("hunt_gear") or (gear_menu.visible and event.is_action_pressed("ui_cancel")):
 			_set_gear_open(not gear_menu.visible)
 			get_viewport().set_input_as_handled()
 			return
-	if camp_menu.visible and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("hunt_interact")):
-		_set_camp_open(false)
+	if _service_menu_visible() and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("hunt_interact")):
+		if camp_menu.visible:
+			_set_camp_open(false)
+		elif workshop_menu.visible:
+			_set_workshop_open(false)
+		else:
+			_set_shop_open(false)
 		get_viewport().set_input_as_handled()
 		return
 	if not completed and not restarting and event.is_action_pressed("ui_cancel"):
@@ -748,7 +766,7 @@ func _collect_drops() -> void:
 			"fang_material":
 				fangs += 1
 				_show_pickup("蛛牙 +1", DROP_COLORS["material"])
-				_notice("取得蛛牙。回營火可製作蛛牙短刃。", 3.0)
+				_notice("取得蛛牙。找布魯諾製作蛛牙短刃。", 3.0)
 			"lantern":
 				lantern_found = true
 				_sync_region_gate()
@@ -785,7 +803,7 @@ func _equip_next_soul() -> void:
 
 
 func _interact() -> void:
-	if hunter.door_action:
+	if hunter.door_action or _service_menu_visible() or is_instance_valid(npc_balloon):
 		return
 	var door := _find_door()
 	var npc := _near_npc(door)
@@ -811,9 +829,6 @@ func _interact() -> void:
 				chest.set_opened(true)
 			_notice("寶箱內有%s。按 I 看裝備。" % _ranked_gear_name(loot, rank), 4.0)
 	elif _near_prop(landscape.campfires):
-		for id: String in reward_rules.camp_equipment:
-			if not obtained_equipment.has(id):
-				_grant_equipment(id)
 		_set_camp_open(true)
 	elif _near_legacy_exit():
 		_use_exit()
@@ -874,8 +889,17 @@ func _open_dialogue(resource: DialogueResource, cue: String) -> bool:
 func _close_dialogue() -> void:
 	npc_balloon = null
 	if is_inside_tree() and is_instance_valid(hunter) and not (restarting or transitioning or completed):
-		_set_world_locked(false)
+		match pending_npc_service:
+			"bruno": _set_workshop_open(true)
+			"finn": _set_shop_open(true)
+			_: _set_world_locked(false)
 		camp_closed_frame = Engine.get_physics_frames() + 1
+	pending_npc_service = ""
+
+
+func npc_request_service(cue: String) -> void:
+	if is_instance_valid(npc_balloon):
+		pending_npc_service = cue
 
 
 func npc_claim_gift() -> void:
@@ -886,16 +910,6 @@ func npc_claim_gift() -> void:
 		npc_feedback = "拿去吧。壓石手套已放進背包，按 I 可以查看。"
 	else:
 		npc_feedback = "你的背包滿了。騰出空間後再回來吧。"
-
-
-func npc_buy_hood() -> void:
-	if soul_balance < NPC_SHOP_PRICE:
-		npc_feedback = "魂幣不夠。攢到 8 枚再來吧。"
-	elif _grant_equipment(NPC_SHOP_ITEM, 1, true):
-		soul_balance -= NPC_SHOP_PRICE
-		npc_feedback = "成交。鱗紗兜帽已放進背包。"
-	else:
-		npc_feedback = "背包沒有空位。我先替你留著。"
 
 
 func npc_accept_letter() -> void:
@@ -921,10 +935,21 @@ func npc_deliver_letter() -> void:
 			npc_feedback = "信已經放在書裡了。謝謝你跑這一趟。"
 
 
+func npc_heal_cost() -> int:
+	return HEAL_COST_STEP * (hunter.level + 1)
+
+
 func npc_heal() -> void:
 	var recovered := hunter.max_health() - hunter.health
-	hunter.health = hunter.max_health()
-	npc_feedback = "傷口包好了，恢復了 %d 點體力。" % recovered if recovered > 0 else "你的體力已經全滿了。"
+	var cost := npc_heal_cost()
+	if recovered <= 0:
+		npc_feedback = "你的體力已經全滿了。"
+	elif soul_balance < cost:
+		npc_feedback = "魂幣不足。包紮需要 %d 枚魂幣。" % cost
+	else:
+		soul_balance -= cost
+		hunter.health = hunter.max_health()
+		npc_feedback = "收了 %d 枚魂幣，恢復了 %d 點體力。" % [cost, recovered]
 
 
 func _find_door() -> Door:
@@ -989,7 +1014,7 @@ func _interact_with_door(door: Door) -> void:
 
 func _leave_through_door(door: Door) -> void:
 	if (hunter.health > 0 and not restarting and not completed and door.can_reach(hunter)
-			and not camp_menu.visible and not gear_menu.visible and not pause_menu.visible):
+			and not _service_menu_visible() and not gear_menu.visible and not is_instance_valid(npc_balloon) and not pause_menu.visible):
 		_use_exit()
 
 
@@ -1362,6 +1387,8 @@ func _build_hud() -> void:
 	card_rows.add_child(end_prompt)
 	end_screen.hide()
 	_build_camp_menu(root)
+	_build_workshop_menu(root)
+	_build_shop_menu(root)
 	_build_gear_menu(root)
 	_build_pause_menu(root)
 
@@ -1399,18 +1426,31 @@ func _update_boss_hud() -> void:
 
 func _build_camp_menu(root: Control) -> void:
 	camp_menu = CenterContainer.new()
-	root.add_child(camp_menu)
-	camp_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var panel := _panel(camp_menu)
+	var rows := _build_service_panel(root, camp_menu, "營火")
+	camp_stock = _label(15, Color("#d8e4d4"))
+	rows.add_child(camp_stock)
+	camp_rest = _service_card(rows, preload("res://assets/ui/camp/hearth.png"), "休息與存檔", _camp_heal)
+	var save := _service_button(rows, "存檔", _save_camp)
+	EquipmentTheme.style_button(save)
+	var navigation := _service_navigation(rows)
+	camp_leave = _service_button(navigation, "返回探索　Esc", _set_camp_open.bind(false))
+	camp_save_exit = _service_button(navigation, "存檔並返回開始頁面", _camp_return_to_title)
+	EquipmentTheme.style_button(camp_leave)
+	EquipmentTheme.style_button(camp_save_exit)
+
+
+func _build_service_panel(root: Control, menu: CenterContainer, heading: String) -> VBoxContainer:
+	root.add_child(menu)
+	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu.hide()
+	var panel := _panel(menu)
 	panel.add_theme_stylebox_override("panel", EquipmentTheme.frame())
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 8)
 	panel.add_child(rows)
 	var title := _label(26, Color("#ffe0a1"))
-	title.text = "營火與工坊"
+	title.text = heading
 	rows.add_child(title)
-	camp_stock = _label(15, Color("#d8e4d4"))
-	rows.add_child(camp_stock)
 	var divider := TextureRect.new()
 	divider.name = "CampDivider"
 	divider.texture = preload("res://assets/ui/camp/ember_divider.png")
@@ -1418,68 +1458,199 @@ func _build_camp_menu(root: Control) -> void:
 	divider.custom_minimum_size.y = 18
 	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rows.add_child(divider)
+	return rows
 
+
+func _build_workshop_menu(root: Control) -> void:
+	workshop_menu = CenterContainer.new()
+	var rows := _build_service_panel(root, workshop_menu, "布魯諾的工坊")
+	workshop_stock = _label(15, Color("#d8e4d4"))
+	rows.add_child(workshop_stock)
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 10)
 	rows.add_child(columns)
-	var hearth := VBoxContainer.new()
-	hearth.add_theme_constant_override("separation", 8)
-	columns.add_child(hearth)
-	var services := _camp_section(hearth, "營火服務")
-	camp_rest = _camp_card(services, preload("res://assets/ui/camp/hearth.png"), "休息與存檔", _camp_heal)
-	var growth := _camp_section(hearth, "能力升級")
-	camp_level_up = _camp_card(growth, preload("res://assets/ui/camp/growth.png"), "", _level_up)
+	var growth := _service_section(columns, "能力升級")
+	workshop_level_up = _service_card(growth, preload("res://assets/ui/camp/growth.png"), "", _level_up)
 
-	var smithy := _camp_section(columns, "武器改造")
-	camp_knife = _camp_card(smithy, Equipment.icon("hunter_knife"), "", _upgrade_weapon.bind(false))
-	camp_bow = _camp_card(smithy, Equipment.icon("hunter_bow"), "", _upgrade_weapon.bind(true))
-	forge_fang = _camp_card(smithy, Equipment.icon("fang_dagger"), "製作蛛牙短刃", _forge_fang_dagger)
+	var smithy := _service_section(columns, "武器改造")
+	workshop_knife = _service_card(smithy, Equipment.icon("hunter_knife"), "", _upgrade_weapon.bind(false))
+	workshop_bow = _service_card(smithy, Equipment.icon("hunter_bow"), "", _upgrade_weapon.bind(true))
+	forge_fang = _service_card(smithy, Equipment.icon("fang_dagger"), "製作蛛牙短刃", _forge_fang_dagger)
 
-	var workshop := _camp_section(columns, "裝備強化")
-	camp_rank_items = ItemList.new()
-	camp_rank_items.custom_minimum_size = Vector2(292, 166)
-	camp_rank_items.add_theme_stylebox_override("panel", EquipmentTheme.frame())
-	camp_rank_items.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	camp_rank_items.icon_mode = ItemList.ICON_MODE_TOP
-	camp_rank_items.fixed_icon_size = Vector2i(38, 38)
-	camp_rank_items.max_columns = 3
-	camp_rank_items.fixed_column_width = 88
-	camp_rank_items.add_theme_font_override("font", font)
-	camp_rank_items.add_theme_font_size_override("font_size", 12)
+	var workshop := _service_section(columns, "裝備強化")
+	workshop_items = ItemList.new()
+	workshop_items.custom_minimum_size = Vector2(292, 166)
+	workshop_items.add_theme_stylebox_override("panel", EquipmentTheme.frame())
+	workshop_items.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	workshop_items.icon_mode = ItemList.ICON_MODE_TOP
+	workshop_items.fixed_icon_size = Vector2i(38, 38)
+	workshop_items.max_columns = 3
+	workshop_items.fixed_column_width = 88
+	workshop_items.add_theme_font_override("font", font)
+	workshop_items.add_theme_font_size_override("font_size", 12)
 	var selected_tile := StyleBoxFlat.new()
 	selected_tile.bg_color = Color("#304742")
 	selected_tile.border_color = Color("#b8965f")
 	selected_tile.set_border_width_all(1)
 	selected_tile.set_corner_radius_all(5)
-	camp_rank_items.add_theme_stylebox_override("selected", selected_tile)
-	camp_rank_items.add_theme_stylebox_override("selected_focus", selected_tile)
-	camp_rank_items.item_selected.connect(_show_camp_rank_cost.unbind(1))
-	workshop.add_child(camp_rank_items)
-	camp_selected_item = _label(16, Color("#f1d294"))
-	workshop.add_child(camp_selected_item)
-	var item_actions := HBoxContainer.new()
-	item_actions.add_theme_constant_override("separation", 8)
-	workshop.add_child(item_actions)
-	camp_rank_up = _camp_button(item_actions, "", _rank_up)
-	camp_rank_up.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	camp_salvage = _camp_button(item_actions, "", _salvage_item)
+	workshop_items.add_theme_stylebox_override("selected", selected_tile)
+	workshop_items.add_theme_stylebox_override("selected_focus", selected_tile)
+	workshop_items.item_selected.connect(_show_workshop_rank_cost.unbind(1))
+	workshop.add_child(workshop_items)
+	workshop_selection = _label(16, Color("#f1d294"))
+	workshop.add_child(workshop_selection)
+	workshop_rank_up = _service_button(workshop, "", _rank_up)
+	EquipmentTheme.style_button(workshop_rank_up)
+	workshop_leave = _service_button(_service_navigation(rows), "返回探索　Esc", _set_workshop_open.bind(false))
+	EquipmentTheme.style_button(workshop_leave)
 
+
+func _build_shop_menu(root: Control) -> void:
+	shop_menu = CenterContainer.new()
+	var rows := _build_service_panel(root, shop_menu, "芬恩的商店")
+	shop_stock = _label(15, Color("#d8e4d4"))
+	rows.add_child(shop_stock)
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 10)
+	rows.add_child(columns)
+	var offers := _service_section(columns, "商品")
+	shop_buy_items = _build_shop_list(offers)
+	shop_buy = _service_button(offers, "購買", _buy_shop_item)
+	var backpack := _service_section(columns, "可出售的裝備")
+	shop_sell_items = _build_shop_list(backpack)
+	shop_sell = _service_button(backpack, "出售", _sell_shop_item)
+	shop_leave = _service_button(_service_navigation(rows), "返回探索　Esc", _set_shop_open.bind(false))
+	for button: Button in [shop_buy, shop_sell, shop_leave]:
+		EquipmentTheme.style_button(button)
+
+
+func _build_shop_list(rows: Container) -> ItemList:
+	var list := ItemList.new()
+	list.custom_minimum_size = Vector2(250, 204)
+	list.fixed_icon_size = Vector2i(28, 28)
+	list.add_theme_stylebox_override("panel", EquipmentTheme.frame())
+	list.add_theme_font_override("font", font)
+	list.add_theme_font_size_override("font_size", 15)
+	rows.add_child(list)
+	return list
+
+
+func _set_shop_open(open: bool) -> void:
+	shop_menu.visible = open
+	_set_world_locked(open)
+	if not open:
+		camp_closed_frame = Engine.get_physics_frames() + 1
+		return
+	if shop_level != hunter.level or shop_offers.is_empty():
+		shop_level = hunter.level
+		var catalog := loot_catalog.duplicate()
+		catalog.shuffle()
+		shop_offers = PackedStringArray(catalog.slice(0, SHOP_STOCK_SIZE))
+	_update_shop()
+	(shop_buy_items if shop_buy_items.item_count > 0 else shop_leave).grab_focus()
+
+
+func _shop_rank() -> int:
+	return mini(1 + floori(shop_level / 2.0), Progression.MAX_RANK)
+
+
+func _shop_price() -> int:
+	return Progression.salvage_value(_shop_rank()) * 4
+
+
+func _update_shop(message: String = "") -> void:
+	shop_stock.text = "魂 %d　｜　背包 %d/%d　｜　商品階級 %s\n%s" % [
+		soul_balance, inventory.size(), Progression.bag_capacity(hunter.level),
+		Progression.rank_name(_shop_rank()), message]
+	var offer: Variant = _shop_selection(shop_buy_items, "")
+	var uid: Variant = _shop_selection(shop_sell_items, 0)
+	shop_buy_items.clear()
+	shop_sell_items.clear()
+	for id in shop_offers:
+		_add_shop_row(shop_buy_items, id, _shop_rank(), _shop_price(), id, offer)
+	for entry in inventory:
+		if not _is_equipped(entry):
+			_add_shop_row(shop_sell_items, entry.item, int(entry.rank),
+				Progression.salvage_value(int(entry.rank)), entry.uid, uid)
+	for list: ItemList in [shop_buy_items, shop_sell_items]:
+		if list.item_count > 0 and list.get_selected_items().is_empty():
+			list.select(0)
+	shop_buy.disabled = shop_offers.is_empty() or soul_balance < _shop_price() or _bag_full()
+	shop_buy.text = "購買"
+	if shop_offers.is_empty():
+		shop_buy.text = "商品已售完"
+	elif _bag_full():
+		shop_buy.text = "背包已滿"
+	elif soul_balance < _shop_price():
+		shop_buy.text = "魂幣不足"
+	shop_sell.disabled = shop_sell_items.item_count == 0
+	shop_sell.text = "無可出售的裝備" if shop_sell.disabled else "出售"
+	if get_viewport().gui_get_focus_owner() == null:
+		shop_leave.grab_focus()
+
+
+func _add_shop_row(list: ItemList, id: String, rank: int, price: int, key: Variant, selected: Variant) -> void:
+	var label := "%s　%d 魂" % [_ranked_gear_name(id, rank), price]
+	var row := list.add_item(label, Equipment.ranked_icon(id, rank))
+	list.set_item_metadata(row, key)
+	if key == selected:
+		list.select(row)
+
+
+func _shop_selection(list: ItemList, fallback: Variant) -> Variant:
+	var selection := list.get_selected_items()
+	return fallback if selection.is_empty() else list.get_item_metadata(selection[0])
+
+
+func _buy_shop_item() -> void:
+	if not shop_menu.visible or shop_buy.disabled:
+		return
+	var id: String = _shop_selection(shop_buy_items, "")
+	var offer := shop_offers.find(id)
+	var price := _shop_price()
+	if offer < 0 or soul_balance < price or not _grant_equipment(id, _shop_rank(), true):
+		return
+	soul_balance -= price
+	shop_offers.remove_at(offer)
+	_update_shop("已購買 %s" % _ranked_gear_name(id, _shop_rank()))
+
+
+func _sell_shop_item() -> void:
+	if not shop_menu.visible or shop_sell.disabled:
+		return
+	var uid: int = _shop_selection(shop_sell_items, 0)
+	var entry := _inventory_item(uid)
+	if entry.is_empty() or _is_equipped(entry):
+		return
+	var index := inventory.find(entry)
+	var old_weapon := hunter.selected_weapon()
+	var old_preferences := preferred_weapons.duplicate()
+	var value := Progression.salvage_value(int(entry.rank))
+	soul_balance += value
+	_remove_inventory_item(uid)
+	if CampSave.write(_checkpoint_state()) == OK:
+		_update_shop("已出售 %s，獲得 %d 魂幣" % [_entry_name(entry), value])
+	else:
+		inventory.insert(index, entry)
+		preferred_weapons = old_preferences
+		_sync_equipment(old_weapon)
+		soul_balance -= value
+		_update_shop("存檔失敗，交易未完成")
+
+
+func _service_navigation(rows: Container) -> HBoxContainer:
 	var navigation := HBoxContainer.new()
 	navigation.alignment = BoxContainer.ALIGNMENT_END
 	navigation.add_theme_constant_override("separation", 8)
 	rows.add_child(navigation)
-	camp_leave = _camp_button(navigation, "返回探索　Esc", _set_camp_open.bind(false))
-	if region > Campaign.Region.TEMPLE:
-		_camp_button(navigation, "上一區營火", _queue_region.bind(region - 1))
-	camp_save_exit = _camp_button(navigation, "存檔並返回開始頁面", _camp_return_to_title)
-	for button: Button in navigation.get_children():
-		EquipmentTheme.style_button(button)
-	EquipmentTheme.style_button(camp_rank_up)
-	EquipmentTheme.style_button(camp_salvage)
-	camp_menu.hide()
+	return navigation
 
 
-func _camp_section(parent: Container, heading: String) -> VBoxContainer:
+func _service_menu_visible() -> bool:
+	return camp_menu.visible or workshop_menu.visible or shop_menu.visible
+
+
+func _service_section(parent: Container, heading: String) -> VBoxContainer:
 	var section := _panel(parent)
 	section.add_theme_stylebox_override("panel", EquipmentTheme.frame())
 	var rows := VBoxContainer.new()
@@ -1491,8 +1662,8 @@ func _camp_section(parent: Container, heading: String) -> VBoxContainer:
 	return rows
 
 
-func _camp_card(parent: Container, artwork: Texture2D, caption: String, action: Callable) -> Button:
-	var button := _camp_button(parent, caption, action)
+func _service_card(parent: Container, artwork: Texture2D, caption: String, action: Callable) -> Button:
+	var button := _service_button(parent, caption, action)
 	button.custom_minimum_size = Vector2(180, 68)
 	button.icon = artwork
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -1503,7 +1674,7 @@ func _camp_card(parent: Container, artwork: Texture2D, caption: String, action: 
 	return button
 
 
-func _camp_button(rows: Container, label: String, action: Callable) -> Button:
+func _service_button(rows: Container, label: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = label
 	button.custom_minimum_size.y = 40
@@ -1518,10 +1689,27 @@ func _set_camp_open(open: bool) -> void:
 	camp_menu.visible = open
 	_set_world_locked(open)
 	if open:
-		_update_camp_menu()
+		_update_camp_status()
 		camp_rest.grab_focus()
 	else:
 		camp_closed_frame = Engine.get_physics_frames() + 1
+
+
+func _set_workshop_open(open: bool) -> void:
+	workshop_menu.visible = open
+	_set_world_locked(open)
+	if open:
+		for id: String in reward_rules.bruno_equipment:
+			if not obtained_equipment.has(id):
+				_grant_equipment(id)
+		_update_workshop()
+		workshop_leave.grab_focus()
+	else:
+		camp_closed_frame = Engine.get_physics_frames() + 1
+
+
+func _update_camp_status() -> void:
+	camp_stock.text = "體力 %d/%d" % [hunter.health, hunter.max_health()]
 
 
 func _camp_heal() -> void:
@@ -1535,7 +1723,7 @@ func _camp_return_to_title() -> void:
 
 
 func _save_camp() -> bool:
-	_update_camp_menu()
+	_update_camp_status()
 	var saved := CampSave.write(_checkpoint_state()) == OK
 	camp_stock.text += "\n" + ("已保存營火進度" if saved else "存檔失敗，請重試")
 	return saved
@@ -1555,6 +1743,8 @@ func _checkpoint_state() -> Dictionary:
 		"soul_balance": soul_balance,
 		"npc_gift_claimed": npc_gift_claimed,
 		"letter_quest": letter_quest,
+		"shop_level": shop_level,
+		"shop_offers": shop_offers,
 		"player_level": hunter.level,
 		"inventory": inventory,
 		"next_item_uid": next_item_uid,
@@ -1589,6 +1779,11 @@ func _restore_camp(state: Dictionary) -> void:
 	npc_gift_claimed = bool(state.get("npc_gift_claimed", false))
 	letter_quest = clampi(int(state.get("letter_quest", LetterQuest.AVAILABLE)), LetterQuest.AVAILABLE, LetterQuest.DELIVERED) as LetterQuest
 	hunter.level = clampi(int(state.get("player_level", 0)), 0, Progression.MAX_LEVEL)
+	shop_level = int(state.get("shop_level", -1))
+	shop_offers = PackedStringArray()
+	for id in state.get("shop_offers", PackedStringArray()):
+		if not Equipment.item(id).is_empty() and not shop_offers.has(id):
+			shop_offers.append(id)
 	materials = maxi(0, state.get("materials", 0))
 	fangs = maxi(0, state.get("fangs", 0))
 	hunter.stolen_blade = state.get("stolen_blade", false)
@@ -1621,47 +1816,48 @@ func _restore_camp(state: Dictionary) -> void:
 
 
 func _forge_fang_dagger() -> void:
-	if fangs > 0 and not owned_equipment.has("fang_dagger") and not _bag_full():
+	if workshop_menu.visible and fangs > 0 and not owned_equipment.has("fang_dagger") and not _bag_full():
 		fangs -= 1
 		_grant_equipment("fang_dagger")
-		_update_camp_menu()
-		camp_rest.grab_focus()
+		_update_workshop()
+		workshop_leave.grab_focus()
 
 
 func _upgrade_weapon(bow: bool) -> void:
 	var level := hunter.bow_level if bow else hunter.knife_level
 	var cost := 2 + level
-	if level >= 2 or materials < cost:
+	if not workshop_menu.visible or level >= 2 or materials < cost:
 		return
 	materials -= cost
 	if bow:
 		hunter.bow_level += 1
 	else:
 		hunter.knife_level += 1
-	_update_camp_menu()
-	if (camp_bow if bow else camp_knife).disabled:
-		camp_rest.grab_focus()
+	_update_workshop()
+	if (workshop_bow if bow else workshop_knife).disabled:
+		workshop_leave.grab_focus()
 
 
 func _level_up() -> void:
 	var level := hunter.level
 	var cost := Progression.level_cost(level)
-	if not camp_menu.visible or level >= Progression.MAX_LEVEL or soul_balance < cost:
+	if not workshop_menu.visible or level >= Progression.MAX_LEVEL or soul_balance < cost:
 		return
 	var previous_health := hunter.health
 	soul_balance -= cost
 	hunter.level += 1
 	hunter.health += 1
-	if not _save_camp():
+	var saved := CampSave.write(_checkpoint_state()) == OK
+	if not saved:
 		hunter.level = level
 		hunter.health = previous_health
 		soul_balance += cost
-		_show_failed_upgrade()
+	_update_workshop_after_transaction(saved)
 
 
 func _rank_up() -> void:
-	var entry := _inventory_item(_selected_camp_item())
-	if not camp_menu.visible or entry.is_empty():
+	var entry := _inventory_item(_selected_workshop_item())
+	if not workshop_menu.visible or entry.is_empty():
 		return
 	var rank := int(entry.rank)
 	var cost := Progression.gear_cost(rank)
@@ -1670,91 +1866,68 @@ func _rank_up() -> void:
 	soul_balance -= cost
 	entry.rank = rank + 1
 	_sync_equipment()
-	if not _save_camp():
+	var saved := CampSave.write(_checkpoint_state()) == OK
+	if not saved:
 		entry.rank = rank
 		soul_balance += cost
 		_sync_equipment()
-		_show_failed_upgrade()
+	_update_workshop_after_transaction(saved)
 
 
-func _salvage_item() -> void:
-	var uid := _selected_camp_item()
-	var entry := _inventory_item(uid)
-	if not camp_menu.visible or entry.is_empty() or _is_equipped(entry):
-		return
-	var index := inventory.find(entry)
-	var old_armor := armor_equipped.duplicate()
-	var old_preferences := preferred_weapons.duplicate()
-	var old_weapon := hunter.selected_weapon()
-	var old_health := hunter.health
-	var value := Progression.salvage_value(int(entry.rank))
-	soul_balance += value
-	_remove_inventory_item(uid)
-	if not _save_camp():
-		inventory.insert(index, entry)
-		armor_equipped = old_armor
-		preferred_weapons = old_preferences
-		_sync_equipment(old_weapon)
-		hunter.health = old_health
-		soul_balance -= value
-		_show_failed_upgrade()
+func _update_workshop_after_transaction(saved: bool) -> void:
+	_update_workshop()
+	if not saved:
+		workshop_stock.text += "\n存檔失敗，交易未完成"
+	if get_viewport().gui_get_focus_owner() == null:
+		workshop_leave.grab_focus()
 
 
-func _show_failed_upgrade() -> void:
-	_update_camp_menu()
-	camp_stock.text += "\n存檔失敗，保留原等級與魂量"
+func _selected_workshop_item() -> int:
+	var selection := workshop_items.get_selected_items()
+	return 0 if selection.is_empty() else int(workshop_items.get_item_metadata(selection[0]))
 
 
-func _selected_camp_item() -> int:
-	var selection := camp_rank_items.get_selected_items()
-	return 0 if selection.is_empty() else int(camp_rank_items.get_item_metadata(selection[0]))
-
-
-func _show_camp_rank_cost() -> void:
-	var entry := _inventory_item(_selected_camp_item())
-	camp_selected_item.text = "背包沒有裝備" if entry.is_empty() else _equipment_label(entry)
-	var can_salvage := not entry.is_empty() and not _is_equipped(entry)
-	camp_salvage.visible = can_salvage
-	camp_salvage.disabled = not can_salvage
-	camp_salvage.text = "換取 %d 魂" % Progression.salvage_value(int(entry.rank)) if can_salvage else ""
+func _show_workshop_rank_cost() -> void:
+	var entry := _inventory_item(_selected_workshop_item())
+	workshop_selection.text = "背包沒有裝備" if entry.is_empty() else _equipment_label(entry)
 	if entry.is_empty():
-		camp_rank_up.disabled = true
-		camp_rank_up.text = "背包沒有裝備"
+		workshop_rank_up.disabled = true
+		workshop_rank_up.text = "背包沒有裝備"
 		return
 	var rank := int(entry.rank)
 	var cost := Progression.gear_cost(rank)
-	camp_rank_up.disabled = rank >= Progression.MAX_RANK or soul_balance < cost
-	camp_rank_up.text = "已達 %s" % Progression.rank_name(Progression.MAX_RANK) if rank >= Progression.MAX_RANK else (
+	workshop_rank_up.disabled = rank >= Progression.MAX_RANK or soul_balance < cost
+	workshop_rank_up.text = "已達 %s" % Progression.rank_name(Progression.MAX_RANK) if rank >= Progression.MAX_RANK else (
 		"%s → %s　花費 %d 魂" % [Progression.rank_name(rank), Progression.rank_name(rank + 1), cost])
 
 
-func _update_camp_menu() -> void:
-	camp_stock.text = "Lv.%d　｜　魂 %d　｜　體力 %d/%d　｜　素材 %d　｜　背包 %d/%d" % [
+func _update_workshop() -> void:
+	workshop_stock.text = "Lv.%d　｜　魂 %d　｜　體力 %d/%d　｜　素材 %d　｜　背包 %d/%d" % [
 		hunter.level, soul_balance, hunter.health, hunter.max_health(), materials,
 		inventory.size(), Progression.bag_capacity(hunter.level)]
 	var cost := Progression.level_cost(hunter.level)
-	camp_level_up.disabled = hunter.level >= Progression.MAX_LEVEL or soul_balance < cost
-	camp_level_up.text = "角色成長\n已達 Lv.%d" % Progression.MAX_LEVEL if hunter.level >= Progression.MAX_LEVEL else (
+	workshop_level_up.disabled = hunter.level >= Progression.MAX_LEVEL or soul_balance < cost
+	workshop_level_up.text = "角色成長\n已達 Lv.%d" % Progression.MAX_LEVEL if hunter.level >= Progression.MAX_LEVEL else (
 		"Lv.%d → Lv.%d  ·  %d 魂\n體力 +1  ·  背包 +%d" % [
 			hunter.level, hunter.level + 1, cost,
 			Progression.bag_capacity(hunter.level + 1) - Progression.bag_capacity(hunter.level)])
-	var selected := _selected_camp_item()
+	var selected := _selected_workshop_item()
 	if selected == 0:
 		selected = _equipped_uid("武器")
-	camp_rank_items.clear()
+	workshop_items.clear()
 	for entry in inventory:
 		var item_name := _entry_name(entry)
-		camp_rank_items.add_item(_equipment_label(entry), Equipment.ranked_icon(entry.item, int(entry.rank)))
-		var index := camp_rank_items.item_count - 1
-		camp_rank_items.set_item_metadata(index, entry.uid)
-		camp_rank_items.set_item_tooltip(index, item_name)
+		workshop_items.add_item(_equipment_label(entry), Equipment.ranked_icon(entry.item, int(entry.rank)))
+		var index := workshop_items.item_count - 1
+		workshop_items.set_item_metadata(index, entry.uid)
+		workshop_items.set_item_tooltip(index, item_name)
 		if entry.uid == selected:
-			camp_rank_items.select(index)
-	if camp_rank_items.item_count > 0 and camp_rank_items.get_selected_items().is_empty():
-		camp_rank_items.select(0)
-	_show_camp_rank_cost()
-	_update_upgrade_button(camp_knife, "近戰改造", hunter.knife_level)
-	_update_upgrade_button(camp_bow, "獵弓改造", hunter.bow_level)
+			workshop_items.select(index)
+	if workshop_items.item_count > 0 and workshop_items.get_selected_items().is_empty():
+		workshop_items.select(0)
+	_show_workshop_rank_cost()
+	_update_upgrade_button(workshop_knife, "近戰改造", hunter.knife_level)
+	_update_upgrade_button(workshop_bow, "獵弓改造", hunter.bow_level)
 	forge_fang.visible = fangs > 0 and not owned_equipment.has("fang_dagger")
 	forge_fang.disabled = _bag_full()
 
@@ -1839,7 +2012,7 @@ func _update_hud() -> void:
 
 	prompt_label.text = ""
 	if _near_prop(landscape.campfires):
-		prompt_label.text = "E　打開營火與工坊選單"
+		prompt_label.text = "E　打開營火選單"
 	elif _near_legacy_exit():
 		prompt_label.text = "E　查看石門"
 	elif _near_cache() and not landscape.cache_open:
@@ -1860,7 +2033,7 @@ func _update_stage_hud() -> void:
 	objective_label.text = "%s　%d / %d\n%s" % [Campaign.NAMES[region], stage, Campaign.BOSS_STAGE, objective]
 	prompt_label.text = ""
 	if _near_prop(landscape.campfires):
-		prompt_label.text = "E　打開營火與工坊選單"
+		prompt_label.text = "E　打開營火選單"
 	elif _near_legacy_exit():
 		if not landscape.portal_open:
 			prompt_label.text = "首領仍在，出口封鎖"
@@ -1896,7 +2069,7 @@ func _update_region_hud() -> void:
 			"調查東側主祭壇。" if keeper_felled else "避開雙段橫掃，蓄力時擊破護印。")
 	prompt_label.text = ""
 	if _near_prop(landscape.campfires):
-		prompt_label.text = "E　打開營火與工坊選單"
+		prompt_label.text = "E　打開營火選單"
 	elif _near_legacy_exit():
 		prompt_label.text = "E　查看排水出口" if region == Campaign.Region.CORRIDOR else "E　調查主祭壇"
 	elif (_near_cache() and not landscape.cache_open) or not _near_treasure().is_empty():
@@ -1909,7 +2082,7 @@ func _bag_full() -> bool:
 
 func _warn_full_bag() -> void:
 	if notice_left <= 0.0:
-		_notice("背包已滿。按 I 銷毀裝備，或回營火換魂。", 2.7)
+		_notice("背包已滿。按 I 銷毀裝備，或找芬恩出售裝備。", 2.7)
 
 
 func _inventory_item(uid: int) -> Dictionary:
@@ -2117,9 +2290,9 @@ func _build_gear_menu(root: Control) -> void:
 	actions.add_theme_constant_override("separation", 10)
 	bag_column.add_child(actions)
 	actions.alignment = BoxContainer.ALIGNMENT_END
-	gear_apply = _camp_button(actions, "裝備　E", _apply_gear)
+	gear_apply = _service_button(actions, "裝備　E", _apply_gear)
 	gear_apply.custom_minimum_size.x = 88
-	destroy_item = _camp_button(actions, "銷毀　D", _ask_destroy_item)
+	destroy_item = _service_button(actions, "銷毀　D", _ask_destroy_item)
 	destroy_item.custom_minimum_size.x = gear_apply.custom_minimum_size.x
 	var group_gap := Control.new()
 	group_gap.custom_minimum_size.x = 8
@@ -2131,7 +2304,7 @@ func _build_gear_menu(root: Control) -> void:
 	destroy_dialog.get_cancel_button().text = "取消"
 	destroy_dialog.confirmed.connect(_destroy_gear_item)
 	gear_menu.add_child(destroy_dialog)
-	var close := _camp_button(actions, "返回探索　I / Esc", _set_gear_open.bind(false))
+	var close := _service_button(actions, "返回探索　I / Esc", _set_gear_open.bind(false))
 	close.name = "ReturnToExploration"
 	for button: Button in [gear_apply, destroy_item, close, destroy_dialog.get_ok_button(), destroy_dialog.get_cancel_button()]:
 		EquipmentTheme.style_button(button)
@@ -2518,7 +2691,9 @@ func _build_pause_menu(root: Control) -> void:
 	rows.add_child(pause_fullscreen)
 	pause_volume.value_changed.connect(_apply_pause_settings.unbind(1))
 	pause_fullscreen.toggled.connect(_apply_pause_settings.unbind(1))
-	_camp_button(rows, "繼續探索　Esc", _set_pause_open.bind(false))
+	_service_button(rows, "繼續探索　Esc", _set_pause_open.bind(false))
+	if region > Campaign.Region.TEMPLE:
+		pause_previous_area = _service_button(rows, "返回上一區營火", _queue_region.bind(region - 1))
 	pause_menu.hide()
 
 
@@ -2526,6 +2701,8 @@ func _set_pause_open(open: bool) -> void:
 	pause_menu.visible = open
 	_set_world_locked(open)
 	if open:
+		if pause_previous_area != null:
+			pause_previous_area.visible = _near_prop(landscape.campfires)
 		var file := Preferences.read()
 		pause_volume.set_value_no_signal(float(file.get_value("audio", "volume", 100)))
 		pause_fullscreen.set_pressed_no_signal(bool(file.get_value("display", "fullscreen", false)))

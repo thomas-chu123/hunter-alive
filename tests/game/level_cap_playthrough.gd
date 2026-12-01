@@ -107,33 +107,42 @@ func purchase_at_camp() -> bool:
 	if not verify(ruins.camp_menu.visible, "opened court camp with E"):
 		return false
 	await click(ruins.camp_rest)
+	await click(ruins.camp_leave)
+	ruins._set_workshop_open(true)
+	await frames(2)
 	if ruins.materials >= 2 + hunter.bow_level and hunter.bow_level < 2:
-		await click(ruins.camp_bow)
+		await click(ruins.workshop_bow)
 		mark("BOW_MATERIAL_UPGRADE damage=%d" % hunter.weapon_damage("hunter_bow"))
 	if not await select_camp_item("hunter_bow", false):
-		return verify(false, "selected the original bow at camp")
+		return verify(false, "selected the original bow at Bruno’s workshop")
 	if spent_gear == 0 and ruins.soul_balance >= 10 and hunter.item_rank("hunter_bow") == 1:
 		var before: int = ruins.soul_balance
-		await click(ruins.camp_rank_up)
+		await click(ruins.workshop_rank_up)
 		spent_gear += before - ruins.soul_balance
 		mark("BOW_QUALITY_UPGRADE damage=%d spent=%d" % [hunter.weapon_damage("hunter_bow"), before - ruins.soul_balance])
+	ruins._set_workshop_open(false)
+	ruins._set_shop_open(true)
+	await frames(2)
 	# Sell loot as individual items. Keep the starting weapons and access to combat.
 	for _index in range(22):
 		if not await select_camp_item("", true):
 			break
-		var entry: Dictionary = ruins._inventory_item(ruins._selected_camp_item())
+		var entry: Dictionary = ruins._inventory_item(int(ruins._shop_selection(ruins.shop_sell_items, 0)))
 		var before: int = ruins.soul_balance
-		await click(ruins.camp_salvage)
+		await click(ruins.shop_sell)
 		if ruins.soul_balance <= before:
-			return verify(false, "camp sale credited currency")
+			return verify(false, "Finn credited currency")
 		income_salvage += ruins.soul_balance - before
 		mark("SALVAGE %s +%d gain=%d" % [entry.item, entry.rank, ruins.soul_balance - before])
-	while not ruins.camp_level_up.disabled:
+	ruins._set_shop_open(false)
+	ruins._set_workshop_open(true)
+	await frames(2)
+	while not ruins.workshop_level_up.disabled:
 		var before: int = ruins.soul_balance
 		var old_level: int = hunter.level
-		await click(ruins.camp_level_up)
+		await click(ruins.workshop_level_up)
 		if hunter.level != old_level + 1:
-			return verify(false, "camp level-up spends souls and advances one level")
+			return verify(false, "Bruno spends souls and advances one level")
 		spent_levels += before - ruins.soul_balance
 		mark("LEVEL %d cost=%d HP=%d capacity=%d" % [
 			hunter.level, before - ruins.soul_balance, hunter.max_health(), Progression.bag_capacity(hunter.level)])
@@ -141,11 +150,14 @@ func purchase_at_camp() -> bool:
 			capture_until = Engine.get_physics_frames() + 95
 			if not capture_dir.is_empty():
 				await frames(62)
+	ruins._set_workshop_open(false)
+	ruins._set_camp_open(true)
+	await frames(2)
 	return true
 
 
 func select_camp_item(id: String, sell_extra: bool) -> bool:
-	var list: ItemList = ruins.camp_rank_items
+	var list: ItemList = ruins.shop_sell_items if sell_extra else ruins.workshop_items
 	var wanted := -1
 	for index in range(list.item_count):
 		var entry: Dictionary = ruins._inventory_item(int(list.get_item_metadata(index)))

@@ -27,6 +27,64 @@ func choose(ruins: Level, cue: String) -> DialogueLine:
 	return result
 
 
+func talk_at_tile(ruins: Level, cue: String) -> Balloon:
+	for cell in ruins.npc_layer.get_used_cells():
+		var tile := ruins.npc_layer.get_cell_tile_data(cell)
+		if tile.get_custom_data("dialogue_cue") != cue:
+			continue
+		ruins.hunter.global_position = ruins.npc_layer.to_global(ruins.npc_layer.map_to_local(cell))
+		ruins.hunter.velocity = Vector2.ZERO
+		for frame in range(3):
+			await physics_frame
+		var key := InputEventKey.new()
+		key.physical_keycode = KEY_E
+		key.pressed = true
+		Input.parse_input_event(key)
+		await physics_frame
+		await process_frame
+		key = key.duplicate()
+		key.pressed = false
+		Input.parse_input_event(key)
+		var balloon := ruins.npc_balloon as Balloon
+		check(is_instance_valid(balloon) and balloon.start_from_cue == cue, "physical E talks to " + cue)
+		return balloon
+	check(false, "scene has an authored tile for " + cue)
+	return null
+
+
+func open_service(ruins: Level, cue: String) -> void:
+	var balloon := await talk_at_tile(ruins, cue)
+	if is_instance_valid(balloon) and balloon.dialogue_line != null and balloon.dialogue_line.responses.size() == 2:
+		await balloon.next(balloon.dialogue_line.responses[0].next_id)
+	await process_frame
+	await process_frame
+	check(not is_instance_valid(ruins.npc_balloon) and not ruins.hunter.is_physics_processing(),
+		cue + " transfers the world lock from dialogue to the service menu")
+
+
+func check_service_placements() -> void:
+	for area in Level.Campaign.IDS:
+		var scene: PackedScene = load("res://scenes/%s/%s.tscn" % [area, area])
+		var level := scene.instantiate() as Level
+		# Use the current route's stage-gate contract for these base maps.
+		level.stage = 1
+		root.add_child(level)
+		var services := {}
+		for cell in level.npc_layer.get_used_cells():
+			var tile := level.npc_layer.get_cell_tile_data(cell)
+			var cue: String = tile.get_custom_data("dialogue_cue")
+			if cue not in ["bruno", "finn", "lia"]:
+				continue
+			level.hunter.global_position = level.npc_layer.to_global(level.npc_layer.map_to_local(cell))
+			var terrain := level.landscape.get_node("Terrain") as TileMapLayer
+			var ground := terrain.local_to_map(terrain.to_local(level.hunter.global_position + Vector2.DOWN))
+			check(terrain.get_cell_source_id(ground) >= 0 and level._near_npc(level._find_door()) == tile,
+				"%s %s has walkable ground and wins interaction at its feet" % [area, cue])
+			services[cue] = true
+		check(services.size() == 3, area + " has all three NPC services")
+		level.free()
+
+
 func run_checks() -> void:
 	var scene: PackedScene = load("res://scenes/entry/entry.tscn")
 	var ruins := scene.instantiate() as Level
@@ -116,23 +174,51 @@ func run_checks() -> void:
 		await process_frame
 	check(not is_instance_valid(ruins.npc_balloon) and ruins.hunter.is_physics_processing(), "leaving the dialogue unlocks gameplay")
 
+	await open_service(ruins, "bruno")
+	check(ruins.workshop_menu.visible and not ruins.camp_menu.visible and not ruins.shop_menu.visible
+		and ruins.owned_equipment.has("linen_hood") and ruins.owned_equipment.has("hunter_wraps"),
+		"Bruno opens the workshop and grants both starter armor pieces")
+	ruins.workshop_leave.pressed.emit()
+	await open_service(ruins, "bruno")
+	check(ruins.inventory.size() == 4, "Bruno grants each starter armor piece once")
+	ruins.workshop_leave.pressed.emit()
+
 	var stock := ruins.inventory.size()
 	var original_inventory := ruins.inventory.duplicate()
 	while ruins.inventory.size() < Progression.bag_capacity(ruins.hunter.level):
 		ruins.inventory.append({"uid": -1, "item": Level.NPC_GIFT, "rank": 1})
 	await choose(ruins, "martha")
 	check(not ruins.npc_gift_claimed, "full bag preserves the gift")
-	ruins.soul_balance = Level.NPC_SHOP_PRICE
-	await choose(ruins, "finn")
-	check(ruins.soul_balance == Level.NPC_SHOP_PRICE, "full bag preserves shop payment")
 	ruins.inventory = original_inventory
 
 	await choose(ruins, "martha")
 	await choose(ruins, "martha")
 	check(ruins.inventory.size() == stock + 1 and ruins._first_item(Level.NPC_GIFT) > 0, "gift adds exactly one item")
 	ruins.soul_balance = 0
-	await choose(ruins, "finn")
-	check(ruins._first_item(Level.NPC_SHOP_ITEM) == 0 and ruins.soul_balance == 0, "insufficient funds gives no item")
+	await open_service(ruins, "finn")
+	check(ruins.shop_menu.visible and not ruins.camp_menu.visible and not ruins.workshop_menu.visible,
+		"Finn opens his buy and sell menu")
+	var offers := ruins.shop_offers.duplicate()
+	check(offers.size() == Level.SHOP_STOCK_SIZE and ruins.shop_buy_items.item_count == offers.size()
+		and Array(offers).all(func(id): return Level.Equipment.catalog_ids().has(id) and offers.count(id) == 1)
+		and ruins._shop_rank() == 1 and ruins.shop_buy_items.get_item_text(0).begins_with("+1 "),
+		"Finn stocks five catalog items at +1 for a Lv.0 hunter")
+	ruins.shop_buy.pressed.emit()
+	check(ruins.shop_buy.disabled and ruins.inventory.size() == stock + 1 and ruins.shop_offers == offers,
+		"insufficient funds preserves the bag and stock")
+	ruins.shop_leave.pressed.emit()
+
+	ruins.soul_balance = 8
+	for index in range(Progression.bag_capacity(ruins.hunter.level) - ruins.inventory.size()):
+		ruins._grant_equipment(Level.NPC_GIFT, 1, true)
+	await open_service(ruins, "finn")
+	ruins.shop_buy.pressed.emit()
+	check(ruins.shop_buy.disabled and ruins.soul_balance == 8 and ruins.shop_offers == offers,
+		"a full bag preserves payment and stock")
+	ruins.shop_leave.pressed.emit()
+	while ruins.inventory.size() > stock + 1:
+		ruins._remove_inventory_item(int(ruins.inventory.back().uid))
+	ruins.soul_balance = 0
 
 	await choose(ruins, "ed")
 	check(ruins.soul_balance == 0, "turn-in requires the letter")
@@ -149,17 +235,64 @@ func run_checks() -> void:
 	ruins._update_hud()
 	check(ruins.letter_quest == Level.LetterQuest.DELIVERED and ruins.soul_balance == Level.LETTER_REWARD and "皮普" not in ruins.status_flags.text,
 		"turn-in consumes the letter, clears the objective and pays once")
-	await choose(ruins, "finn")
-	check(ruins._first_item(Level.NPC_SHOP_ITEM) > 0 and ruins.soul_balance == Level.LETTER_REWARD - Level.NPC_SHOP_PRICE, "purchase exchanges souls for equipment")
+	await open_service(ruins, "finn")
+	var previous_count := ruins.inventory.size()
+	var purchased_uid := ruins.next_item_uid
+	var purchased_id: String = ruins.shop_buy_items.get_item_metadata(0)
+	ruins.shop_buy.pressed.emit()
+	check(ruins.inventory.size() == previous_count + 1 and ruins.soul_balance == 0
+		and ruins._inventory_item(purchased_uid).item == purchased_id
+		and ruins._inventory_item(purchased_uid).rank == 1 and not ruins.shop_offers.has(purchased_id),
+		"purchase spends eight souls and removes exactly one offer")
+	var selling := ruins.shop_sell_items
+	var found_purchase := false
+	for index in selling.item_count:
+		var uid: int = selling.get_item_metadata(index)
+		check(not ruins._is_equipped(ruins._inventory_item(uid)), "Finn omits equipped item instances")
+		if uid == purchased_uid:
+			selling.select(index)
+			found_purchase = true
+	if found_purchase:
+		ruins.shop_sell.pressed.emit()
+	check(found_purchase and ruins.soul_balance == 2 and ruins._inventory_item(purchased_uid).is_empty()
+		and ruins.inventory.size() == previous_count, "sale pays two souls and removes the selected copy")
+	ruins.shop_leave.pressed.emit()
+	var traded_checkpoint := ruins._checkpoint_state().duplicate(true)
+	ruins.shop_offers.clear()
+	ruins._restore_camp(traded_checkpoint)
+	check(ruins.shop_offers.size() == offers.size() - 1 and not ruins.shop_offers.has(purchased_id),
+		"remaining stock survives checkpoint restore")
 
 	ruins.hunter.health = 1
 	ruins.hunter.mana = 0
+	var greeting := await Level.NPC_DIALOGUE.get_next_dialogue_line("lia", [ruins])
+	check("3 枚魂幣" in greeting.responses[0].text, "Lia quotes the Lv.0 fee in dialogue")
 	await choose(ruins, "lia")
-	check(ruins.hunter.health == ruins.hunter.max_health() and ruins.hunter.mana == 0, "healer restores HP without changing mana")
+	check(ruins.hunter.health == 1 and ruins.soul_balance == 2, "insufficient funds prevents healing")
+	ruins.soul_balance = 12
+	await choose(ruins, "lia")
+	check(ruins.hunter.health == ruins.hunter.max_health() and ruins.hunter.mana == 0
+		and ruins.soul_balance == 9, "Lv.0 full HP recovery costs three souls and preserves mana")
+	await choose(ruins, "lia")
+	check(ruins.soul_balance == 9, "Lia charges nothing at full health")
+	ruins.hunter.level = 2
+	ruins.hunter.health = 1
+	await choose(ruins, "lia")
+	check(ruins.hunter.health == ruins.hunter.max_health() and ruins.soul_balance == 0,
+		"Lv.2 full HP recovery costs nine souls")
+	await open_service(ruins, "finn")
+	check(ruins._shop_rank() == 2 and ruins.shop_level == 2 and ruins.shop_offers.size() == offers.size()
+		and ruins.shop_buy_items.get_item_text(0).begins_with("+2 "), "at Lv.2 Finn refreshes his stock at +2")
+	ruins.shop_leave.pressed.emit()
+	ruins.hunter.level = Progression.MAX_LEVEL
+	await open_service(ruins, "finn")
+	check(ruins._shop_rank() == Progression.MAX_RANK, "stock rank is capped at +5")
+	ruins.shop_leave.pressed.emit()
 	var saved := ruins._checkpoint_state().duplicate(true)
 	ruins._restore_camp({})
 	check(not ruins.npc_gift_claimed and ruins.letter_quest == Level.LetterQuest.AVAILABLE, "legacy checkpoints default to unclaimed gift and available quest")
 	ruins._restore_camp(saved)
 	check(ruins.npc_gift_claimed and ruins.letter_quest == Level.LetterQuest.DELIVERED, "gift and completed quest survive checkpoint restore")
+	check_service_placements()
 	print("NPC checks finished with %d failures" % failures)
 	quit(1 if failures else 0)

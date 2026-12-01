@@ -99,47 +99,50 @@ func run() -> void:
 	await view(60)
 	var soul_reward := level.soul_balance
 	level.soul_balance += 120
-	level.hunter.position = level.landscape.campfires[0].global_position
-	level.hunter.velocity = Vector2.ZERO
-	await frames(5)
-	await tap("hunt_interact")
-	await frames(5)
-	check(level.camp_menu.visible, "E opens the camp progression controls")
-	check(level.camp_level_up.text.contains("背包 +2"), "level-up preview shows two extra backpack slots")
-	await click(level.camp_level_up)
-	check(level.camp_stock.text.contains("背包 10/12"), "camp displays the increased capacity immediately")
+	level._set_workshop_open(true)
+	check(level.workshop_menu.visible, "Bruno opens the workshop progression controls")
+	check(level.workshop_level_up.text.contains("背包 +2"), "level-up preview shows two extra backpack slots")
+	await click(level.workshop_level_up)
+	check(level.workshop_stock.text.contains("背包 10/12"), "workshop displays the increased capacity immediately")
 	check(level.hunter.level == 1 and level.hunter.max_health() == 7 and level.soul_balance == soul_reward + 110
 		and Progression.bag_capacity(level.hunter.level) == 12, "first level costs 10 souls, adds one HP and two slots")
 	await view(68)
-	await click(level.camp_level_up)
+	await click(level.workshop_level_up)
 	check(level.hunter.level == 2 and level.soul_balance == soul_reward + 90 and level.hunter.max_health() == 8
 		and Progression.bag_capacity(level.hunter.level) == 14, "level two costs 20 souls and grows health and capacity")
 	select_camp(wood_knife)
 	await view(56)
-	await click(level.camp_rank_up)
+	await click(level.workshop_rank_up)
 	check(level._inventory_item(wood_knife).rank == 2 and level.soul_balance == soul_reward + 80
 		and level._inventory_item(gold_knife).rank == 5, "first wood upgrade costs 10 souls and affects only the selected copy")
-	await click(level.camp_rank_up)
+	await click(level.workshop_rank_up)
 	check(level._inventory_item(wood_knife).rank == 3 and level.soul_balance == soul_reward + 60,
 		"the second equipment upgrade costs 20 souls")
 	await view(62)
 	select_camp(armor_uid)
-	await click(level.camp_rank_up)
+	await click(level.workshop_rank_up)
 	check(level._inventory_item(armor_uid).rank == 2 and level.hunter.armor_reduction() == 6,
 		"armor upgrade refreshes the currently equipped item")
 	select_camp(gold_knife)
-	check(level.camp_rank_up.disabled, "gold +5 cannot be upgraded")
+	check(level.workshop_rank_up.disabled, "gold +5 cannot be upgraded")
+	level._set_workshop_open(false)
+	level._set_shop_open(true)
+	for index in level.shop_sell_items.item_count:
+		if level.shop_sell_items.get_item_metadata(index) == gold_knife:
+			level.shop_sell_items.select(index)
 	await view(54)
 	var balance_before := level.soul_balance
 	var count_before := level.inventory.size()
-	await click(level.camp_salvage)
+	await click(level.shop_sell)
 	check(level.soul_balance == balance_before + 10 and level.inventory.size() == count_before - 1
 		and level._inventory_item(gold_knife).is_empty() and level._inventory_item(wood_knife).rank == 3,
-		"camp salvage exchanges the selected gold copy for ten souls and frees its slot")
+		"Finn exchanges the selected gold copy for ten souls and frees its slot")
 	await view(57)
 	var save_state: Dictionary = Save.read().get("state", {})
-	check(save_state.player_level == 2 and int(save_state.soul_balance) == level.soul_balance
-		and save_state.inventory.size() == level.inventory.size(), "camp transactions persist immediately")
+	check(save_state.get("player_level", -1) == 2 and int(save_state.get("soul_balance", -1)) == level.soul_balance
+		and save_state.get("inventory", []).size() == level.inventory.size(), "workshop upgrades and sales persist immediately")
+	level._set_shop_open(false)
+	level._set_camp_open(true)
 	await click(level.camp_save_exit)
 	await scene_changed
 	await frames(12)
@@ -178,16 +181,12 @@ func verify_tables() -> void:
 
 func verify_level_cap() -> void:
 	level.soul_balance = 1000
-	await tap("hunt_interact")
-	await frames(5)
-	if not level.camp_menu.visible:
-		check(false, "reopened camp after Continue")
-		return
+	level._set_workshop_open(true)
 	for _step in range(8):
 		level._level_up()
 	check(level.hunter.level == 10 and level.hunter.max_health() == 16
 		and Progression.bag_capacity(level.hunter.level) == 30 and level.soul_balance == 480
-		and level.camp_level_up.disabled, "character caps at level 10 with 30 slots and escalating costs")
+		and level.workshop_level_up.disabled, "character caps at level 10 with 30 slots and escalating costs")
 
 
 func verify_legacy_save() -> void:
@@ -242,10 +241,10 @@ func find_uid(id: String, rank: int) -> int:
 
 
 func select_camp(uid: int) -> void:
-	for index in range(level.camp_rank_items.item_count):
-		if level.camp_rank_items.get_item_metadata(index) == uid:
-			level.camp_rank_items.select(index)
-			level.camp_rank_items.item_selected.emit(index)
+	for index in range(level.workshop_items.item_count):
+		if level.workshop_items.get_item_metadata(index) == uid:
+			level.workshop_items.select(index)
+			level.workshop_items.item_selected.emit(index)
 			return
 
 
@@ -275,6 +274,9 @@ func key(code: Key) -> void:
 
 
 func click(button: Button) -> void:
+	# Containers lay out newly shown menus before the click coordinates are read.
+	await process_frame
+	await process_frame
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.position = button.get_global_rect().get_center()
