@@ -165,8 +165,7 @@ var font: SystemFont
 var _ambient_light: CanvasModulate
 var _clear_ambient: Color
 var _sunlight: DirectionalLight2D
-var _sun_shafts: Node2D
-var _shaft_energies: Dictionary[Light2D, float] = {}
+var _clear_sun_energy: float
 
 
 func _ready() -> void:
@@ -267,26 +266,24 @@ func _set_up_lighting() -> void:
 	_ambient_light.color = _clear_ambient
 	background.self_modulate = _clear_ambient
 
-	_sun_shafts = get_node_or_null("Landscape/SunShafts")
-	if is_instance_valid(_sun_shafts):
-		_sun_shafts.visible = not inside
-		for child in _sun_shafts.get_children():
-			var light := child as Light2D
-			if light != null:
-				_shaft_energies[light] = light.energy
-
+	_sunlight = get_node_or_null("Sunlight") as DirectionalLight2D
 	var weather := get_node("/root/WorldWeather") as Weather
 	weather.set_weather_from_stage(scene_file_path.get_file().get_basename(), true)
 	if inside:
+		if _sunlight != null:
+			_sunlight.enabled = false
 		return
 
-	_sunlight = DirectionalLight2D.new()
-	_sunlight.name = "Sunlight"
-	_sunlight.color = Color("#fff0d3")
-	_sunlight.rotation_degrees = -32.0
-	_sunlight.shadow_enabled = true
-	_sunlight.shadow_filter = Light2D.SHADOW_FILTER_PCF5
-	add_child(_sunlight)
+	if _sunlight == null:
+		_sunlight = DirectionalLight2D.new()
+		_sunlight.name = "Sunlight"
+		_sunlight.color = Color("#fff0d3")
+		_sunlight.rotation_degrees = -32.0
+		_sunlight.energy = 0.32
+		_sunlight.shadow_enabled = true
+		_sunlight.shadow_filter = Light2D.SHADOW_FILTER_PCF5
+		add_child(_sunlight)
+	_clear_sun_energy = _sunlight.energy
 	weather.weather_changed.connect(_apply_outdoor_weather)
 	_apply_outdoor_weather(weather.get_current_weather())
 
@@ -298,12 +295,7 @@ func _apply_outdoor_weather(weather: Weather.WeatherData) -> void:
 	# The parallax backdrop uses a separate canvas.
 	background.self_modulate = _ambient_light.color
 	var direct_light := 1.0 - cloud_cover * 0.92 if weather.sun else 0.0
-	_sunlight.energy = 0.32 * direct_light
-	if is_instance_valid(_sun_shafts):
-		_sun_shafts.modulate.a = direct_light
-		for light in _shaft_energies:
-			if is_instance_valid(light):
-				light.energy = _shaft_energies[light] * direct_light
+	_sunlight.energy = _clear_sun_energy * direct_light
 
 
 func rules_for_scene() -> Dictionary:

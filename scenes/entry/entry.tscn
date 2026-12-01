@@ -3,7 +3,6 @@
 [ext_resource type="Script" uid="uid://bo4qv3almoqu8" path="res://scripts/scene/entry_level.gd" id="1_rey5a"]
 [ext_resource type="Texture2D" uid="uid://cnnkas8rrtd5n" path="res://assets/environment/common/backdrops/forest_sunlit_creek.png" id="2_0jfrq"]
 [ext_resource type="Script" uid="uid://d2gjkqovhn8ya" path="res://scripts/scene/ruin_landscape.gd" id="3_qff56"]
-[ext_resource type="Texture2D" uid="uid://dx68p5w2rag4" path="res://assets/environment/common/props/soft_light.tres" id="14_sun_glow"]
 [ext_resource type="Script" uid="uid://dptupjd7j6vhl" path="res://scripts/scene/entry_terrain.gd" id="15_entry_terrain"]
 [ext_resource type="TileSet" uid="uid://ce1prgcgc64nt" path="res://assets/environment/common/props/background_props_tileset.tres" id="background_props_tileset"]
 [ext_resource type="TileSet" uid="uid://b5gpot2gdb4vq" path="res://data/dialogue/hunter_thoughts.tres" id="hunter_thoughts_tileset"]
@@ -16,9 +15,6 @@
 [ext_resource type="TileSet" uid="uid://cqgvshba3bclr" path="res://assets/environment/common/props/props_tileset.tres" id="props_tileset"]
 [ext_resource type="TileSet" uid="uid://con8hl5nkiqgu" path="res://assets/environment/common/terrain/terrain_tileset.tres" id="terrain_tileset"]
 [ext_resource type="PackedScene" path="res://assets/environment/common/traps/trap_tilemap.tscn" id="traps"]
-
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_sunbeam"]
-blend_mode = 1
 
 [node name="EntryLevel" type="Node2D" unique_id=813475917]
 script = ExtResource("1_rey5a")
@@ -58,55 +54,15 @@ metadata/_aseprite_wizard_interface_config_ = {
 "slice_section": true
 }
 
+[node name="Sunlight" type="DirectionalLight2D" parent="." unique_id=1928374650]
+rotation = -0.55850536
+color = Color(1, 0.88, 0.66, 1)
+energy = 0.48
+shadow_enabled = true
+shadow_filter = 2
+
 [node name="Landscape" type="Node2D" parent="." unique_id=825624333]
 script = ExtResource("3_qff56")
-
-[node name="SunShafts" type="Node2D" parent="Landscape" unique_id=1928374650]
-position = Vector2(1600, 540)
-
-[node name="ShaftWide" type="Polygon2D" parent="Landscape/SunShafts" unique_id=1928374651]
-z_index = 1
-material = SubResource("CanvasItemMaterial_sunbeam")
-polygon = PackedVector2Array(-80, -820, 80, -820, 210, 28, -210, 28)
-vertex_colors = PackedColorArray(1, 0.96, 0.82, 0.16, 1, 0.96, 0.82, 0.16, 1, 0.96, 0.82, 0, 1, 0.96, 0.82, 0)
-
-[node name="ShaftCore" type="Polygon2D" parent="Landscape/SunShafts" unique_id=1928374652]
-z_index = 1
-material = SubResource("CanvasItemMaterial_sunbeam")
-polygon = PackedVector2Array(-35, -820, 35, -820, 105, 28, -105, 28)
-vertex_colors = PackedColorArray(1, 0.97, 0.86, 0.22, 1, 0.97, 0.86, 0.22, 1, 0.97, 0.86, 0, 1, 0.97, 0.86, 0)
-
-[node name="SunColumnLight" type="PointLight2D" parent="Landscape/SunShafts" unique_id=1928374653]
-position = Vector2(0, -340)
-scale = Vector2(1.6, 3.2)
-color = Color(1, 0.94, 0.78, 1)
-energy = 1.25
-texture = ExtResource("14_sun_glow")
-texture_scale = 1.5
-
-[node name="SunPoolLight" type="PointLight2D" parent="Landscape/SunShafts" unique_id=1928374654]
-position = Vector2(0, -20)
-scale = Vector2(2.4, 0.75)
-color = Color(1, 0.93, 0.75, 1)
-energy = 0.85
-texture = ExtResource("14_sun_glow")
-texture_scale = 1.4
-
-[node name="SunMotes" type="CPUParticles2D" parent="Landscape/SunShafts" unique_id=1928374655]
-z_index = 2
-material = SubResource("CanvasItemMaterial_sunbeam")
-position = Vector2(0, -280)
-amount = 18
-lifetime = 5.0
-preprocess = 2.0
-emission_shape = 3
-emission_rect_extents = Vector2(140, 260)
-gravity = Vector2(0, -4)
-initial_velocity_min = 3.0
-initial_velocity_max = 10.0
-scale_amount_min = 1.5
-scale_amount_max = 3.5
-color = Color(1, 0.95, 0.8, 0.28)
 
 [node name="BackgroundProps" type="TileMapLayer" parent="Landscape" unique_id=340268336 groups=["prop_tiles"]]
 editor_description = "Paint, move or copy scene props with the TileMap editor."

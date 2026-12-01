@@ -101,27 +101,31 @@ func check_scene_lighting() -> void:
 	var outdoor := current_scene as Ruins
 	var sun := outdoor.get_node("Sunlight") as DirectionalLight2D
 	var ambient := outdoor.get_node("AmbientLight") as CanvasModulate
-	var shaft := outdoor.get_node("Landscape/SunShafts/SunColumnLight") as PointLight2D
 	check(is_equal_approx(weather.get_current_weather().rain, 0.65),
-		"entry_level applies configured rain before the first frame")
+		"entry applies configured rain before the first frame")
 	weather.set_default_weather()
 	var clear := ambient.color
 	var clear_sun := sun.energy
-	var clear_shaft := shaft.energy
-	check(clear_sun > 0.0 and sun.shadow_enabled and not outdoor.has_node("FloorVisibility"),
-		"clear outdoor scene has directional sunlight and an open view")
+	check(is_equal_approx(clear_sun, 0.48) and sun.color.is_equal_approx(Color(1, 0.88, 0.66))
+		and sun.shadow_enabled and not outdoor.has_node("FloorVisibility")
+		and not outdoor.has_node("Landscape/SunShafts"),
+		"clear entry uses the authored warm directional sunlight across the scene")
 	weather.set_weather(0.65, 0.95)
 	weather._process(1.0)
 	var transition := ambient.color
 	check(transition.get_luminance() < clear.get_luminance() and sun.energy < clear_sun
-		and shaft.energy < clear_shaft and outdoor.background.self_modulate == transition,
-		"weather darkens outdoor ambient, backdrop, sunlight and authored light shafts together")
+		and outdoor.background.self_modulate == transition,
+		"weather darkens outdoor ambient, backdrop, and directional sunlight together")
 	weather._process(1.0)
 	check(ambient.color.get_luminance() < transition.get_luminance() and sun.energy > 0.0,
 		"overlapping storm and rain deepen shade while leaving diffuse sunlight")
 	weather.set_default_weather()
-	check(ambient.color == clear and is_equal_approx(sun.energy, clear_sun)
-		and is_equal_approx(shaft.energy, clear_shaft), "clear weather restores outdoor lighting")
+	weather.set_weather(0.0, 0.0, 0.0, 0.0, 0.0, false)
+	weather._process(2.0)
+	check(is_zero_approx(sun.energy), "weather without sun turns off entry direct light")
+	weather.set_default_weather()
+	check(ambient.color == clear and is_equal_approx(sun.energy, clear_sun),
+		"clear weather restores outdoor lighting")
 
 	change_scene_to_file(Campaign.SCENES[Campaign.Region.CORRIDOR])
 	await scene_changed
