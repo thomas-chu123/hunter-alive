@@ -118,7 +118,8 @@ func run() -> void:
 	move_to_exit(level)
 	check(level.materials == 17, "Continue preserves progress when opening the region entrance")
 	level._interact()
-	check(not level.transitioning, "corridor exit stays locked without the lantern")
+	check(not level.transitioning and level.notice_label.text == "先取得潮火提燈，才能照出出口。",
+		"corridor exit stays locked without the lantern")
 	gate = level.landscape.light_gates[0]
 	barrier = gate.get_node("Collision")
 	level.hunter.position = Vector2(1125, 539)
@@ -127,12 +128,49 @@ func run() -> void:
 		await physics_frame
 	check(level.lantern_found and barrier.disabled and not gate.get_node("Bar").visible,
 		"collecting the lantern opens the corridor's physical gate")
-	move_to_exit(level)
-	level._interact()
-	if not await wait_for_region(Campaign.Region.COURT):
+	level.hunter.global_position = level.landscape.portals[0].global_position + Vector2(-45, -4)
+	level.hunter.velocity = Vector2.ZERO
+	level.hunter.set_physics_process(true)
+	for frame in range(12):
+		await physics_frame
+	check(level.hunter.is_on_floor() and level._near_legacy_exit() and level._near_equipment_chest() != null,
+		"the hunter can stand within reach of both the corridor exit and the unopened chest")
+	key = InputEventKey.new()
+	key.physical_keycode = KEY_E
+	key.pressed = true
+	Input.parse_input_event(key)
+	await physics_frame
+	await physics_frame
+	key = key.duplicate() as InputEventKey
+	key.pressed = false
+	Input.parse_input_event(key)
+	if not await wait_for_region(Campaign.Region.VOLCANO):
+		quit(1)
+		return
+	level = current_scene as Level
+	check(level.materials == 17 and level.lantern_found and level.hunter.is_physics_processing(),
+		"the hunter arrives in the playable caldera with corridor progress")
+	checkpoint = Save.read().get("state", {})
+	check(checkpoint.get("region") == Campaign.Region.VOLCANO and checkpoint.get("stage") == 0,
+		"corridor exit saves the caldera entrance")
+	change_scene_to_file(Campaign.TITLE_SCENE)
+	await scene_changed
+	current_scene._continue()
+	if not await wait_for_region(Campaign.Region.VOLCANO):
 		quit(1)
 		return
 
+	# The court altar can still be reached from an existing court checkpoint.
+	checkpoint["region"] = Campaign.Region.COURT
+	if not check(Save.write(checkpoint) == OK, "write an existing court checkpoint"):
+		quit(1)
+		return
+	change_scene_to_file(Campaign.TITLE_SCENE)
+	await scene_changed
+	current_scene._continue()
+	if not await wait_for_region(Campaign.Region.COURT):
+		quit(1)
+		return
 	level = current_scene as Level
 	move_to_exit(level)
 	level._interact()

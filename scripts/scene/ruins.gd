@@ -826,8 +826,9 @@ func _interact() -> void:
 	if door != null:
 		_interact_with_door(door)
 		return
+	var near_exit := _near_legacy_exit()
 	var chest := _near_equipment_chest()
-	if chest != null:
+	if chest != null and not near_exit:
 		if _bag_full():
 			_warn_full_bag()
 			return
@@ -843,7 +844,7 @@ func _interact() -> void:
 			_notice("寶箱內有%s。按 I 看裝備。" % _ranked_gear_name(loot, rank), 4.0)
 	elif _near_prop(landscape.campfires):
 		_set_camp_open(true)
-	elif _near_legacy_exit():
+	elif near_exit:
 		_use_exit()
 	elif _near_cache() and not landscape.cache_open:
 		var configured: Array = reward_rules.cache_equipment_by_region.get(Campaign.IDS[region], [])
@@ -1053,7 +1054,7 @@ func _use_exit() -> void:
 				_notice("石門上的枝紋在發光。還有一名守門者活著。", 3.0)
 		Campaign.Region.CORRIDOR:
 			if lantern_found:
-				_queue_region(Campaign.Region.COURT)
+				_queue_region(Campaign.Region.VOLCANO)
 			else:
 				_notice("先取得潮火提燈，才能照出出口。", 3.0)
 		Campaign.Region.COURT:
