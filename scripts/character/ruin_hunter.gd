@@ -13,6 +13,8 @@ const WeaponArt := preload("res://scripts/character/hunter_weapon_art.gd")
 const TrapArt := preload("res://scripts/trap/trap_art.gd")
 const ClimbableProp := preload("res://assets/environment/common/props/traversal/climbable_prop.gd")
 const Config := preload("res://scripts/game/config_table.gd")
+const AIR_JUMP_EFFECT_DURATION := 0.24
+const SPRINT_START_DURATION := 0.18
 static var tuning := Config.read("characters/hunter")
 static var RUN_SPEED: float = tuning.run_speed
 static var WALK_SPEED: float = tuning.walk_speed
@@ -69,6 +71,11 @@ var attack_buffer_left := 0.0
 var invincible_left := 0.0
 var crouching := false
 var walking := false
+var sprint_requested := false
+var sprinting := false
+var sprint_start_left := 0.0
+var roll_left := 0.0
+var roll_cooldown_left := 0.0
 var crouch_time := 0.0
 var rise_left := 0.0
 var landing_left := 0.0
@@ -89,6 +96,9 @@ var prop_climbing := false
 var at_climb_top := false
 var climb_jump_lock := false
 var jump_grace := 0.0
+var air_jump_available := true
+var air_jump_effect_left := 0.0
+var air_jump_origin := Vector2.ZERO
 var door_action := false
 var door_action_progress := 0.0
 var door_action_opening := true
@@ -112,7 +122,7 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if is_physics_processing() and health > 0 and not door_action and event.is_action_pressed("hunt_attack"):
+	if is_physics_processing() and health > 0 and not door_action and roll_left <= 0.0 and event.is_action_pressed("hunt_attack"):
 		attack_buffer_left = ATTACK_BUFFER
 
 
@@ -133,6 +143,9 @@ func _physics_process(delta: float) -> void:
 	landing_left = maxf(landing_left - delta, 0)
 	rise_left = maxf(rise_left - delta, 0)
 	hurt_left = maxf(hurt_left - delta, 0)
+	sprint_start_left = maxf(sprint_start_left - delta, 0.0)
+	roll_cooldown_left = maxf(roll_cooldown_left - delta, 0)
+	air_jump_effect_left = maxf(air_jump_effect_left - delta, 0)
 	electric_hit_left = maxf(electric_hit_left - delta, 0)
 	pollen_left = maxf(pollen_left - delta, 0)
 	mud_left = maxf(mud_left - delta, 0)
@@ -142,15 +155,38 @@ func _physics_process(delta: float) -> void:
 		if leech_tick <= 0:
 			hurt(position.x - facing, 1, "leech")
 			leech_tick = Armory.WEAR.reed_coat.leech_interval if gear.get("身體") == "reed_coat" else tuning.leech_interval
+			if health <= 0:
+				return
+	var direction := Input.get_axis("hunt_left", "hunt_right")
+	var wants_sprint := not is_zero_approx(direction) and Input.is_action_pressed("hunt_sprint")
+	var new_sprint_request := wants_sprint and not sprint_requested
+	sprint_requested = wants_sprint
 	if door_action:
 		velocity.x = 0.0
 		velocity.y = minf(velocity.y + GRAVITY * delta, tuning.fall_speed_limit)
 		move_and_slide()
 		return
 	var grounded := is_on_floor()
-	var direction := Input.get_axis("hunt_left", "hunt_right")
 	var vertical := Input.get_axis("hunt_climb_up", "hunt_crouch")
 	var jumped := Input.is_action_just_pressed("hunt_jump")
+	invincible_left = maxf(invincible_left - delta, 0)
+	jump_grace = float(tuning.jump_grace_seconds) if grounded else maxf(jump_grace - delta, 0)
+	if grounded:
+		air_jump_available = true
+	if not jumped and grounded and not prop_climbing and hurt_left <= 0.0 and attack_left <= 0.0 \
+			and roll_left <= 0.0 and roll_cooldown_left <= 0.0 and Input.is_action_just_pressed("hunt_roll"):
+		if not is_zero_approx(direction):
+			facing = signf(direction)
+		roll_left = float(tuning.roll_duration)
+		attack_buffer_left = 0.0
+		landing_left = 0.0
+		rise_left = 0.0
+		blade_recoil = 0.0
+		_update_crouch(true)
+	if roll_left > 0.0:
+		_move_roll(delta)
+		return
+
 	var was_prop_climbing := prop_climbing
 	if is_zero_approx(vertical):
 		climb_jump_lock = false
@@ -164,8 +200,6 @@ func _physics_process(delta: float) -> void:
 	prop_climbing = climb_prop != null and not crouching
 	crouch_time = crouch_time + delta if crouching else 0.0
 	walking = Input.is_action_pressed("hunt_walk")
-	invincible_left = maxf(invincible_left - delta, 0)
-	jump_grace = float(tuning.jump_grace_seconds) if is_on_floor() else maxf(jump_grace - delta, 0)
 
 	wall_holding = (
 		not prop_climbing and equipped_soul == "spider" and Input.is_action_pressed("hunt_soul")
@@ -185,6 +219,11 @@ func _physics_process(delta: float) -> void:
 		jump_grace = 0.0
 		wall_holding = false
 		leech_left = 0.0
+	elif jumped and not grounded and not crouching and air_jump_available and hurt_left <= 0.0:
+		velocity.y = -float(tuning.air_jump_speed)
+		air_jump_available = false
+		air_jump_origin = global_position
+		air_jump_effect_left = AIR_JUMP_EFFECT_DURATION
 
 	gliding = (
 		not prop_climbing and equipped_soul == "lizard" and Input.is_action_pressed("hunt_soul")
@@ -202,11 +241,19 @@ func _physics_process(delta: float) -> void:
 	if not prop_climbing:
 		_start_requested_attack()
 
+	sprinting = wants_sprint and on_ground and not crouching and not walking and hurt_left <= 0.0 and attack_left <= 0.0
+	var starting_sprint := sprinting and new_sprint_request
+	if starting_sprint:
+		sprint_start_left = SPRINT_START_DURATION
+	elif not sprinting:
+		sprint_start_left = 0.0
 	var speed := WALK_SPEED if walking else RUN_SPEED
 	if gliding:
 		speed = GLIDE_SPEED
 	elif crouching:
 		speed = CROUCH_SPEED
+	elif sprinting:
+		speed = float(tuning.sprint_launch_speed if starting_sprint else tuning.sprint_speed)
 	if landing_left > 0.0:
 		speed *= tuning.landing_speed_multiplier
 	if pollen_left > 0 or mud_left > 0:
@@ -221,11 +268,15 @@ func _physics_process(delta: float) -> void:
 	elif on_ground and attack_left > 0.0:
 		# Ground attack sprites are planted. Keep impact recoil separate from steering.
 		velocity.x = 0.0
+	elif starting_sprint:
+		velocity.x = direction * speed + current_force
 	else:
 		velocity.x = move_toward(velocity.x, direction * speed + current_force, float(tuning.acceleration) * delta)
 	velocity.x += blade_recoil
 	var fall_speed := velocity.y
 	move_and_slide()
+	if sprint_start_left > 0.0 and (not is_on_floor() or velocity.x * facing <= 18.0):
+		sprint_start_left = 0.0
 	at_climb_top = prop_climbing and global_position.y <= climb_prop.climb_limit(-1.0) + 0.01
 	if not is_on_wall():
 		velocity.x -= blade_recoil
@@ -237,6 +288,31 @@ func _physics_process(delta: float) -> void:
 	animation_time += delta
 	_release_attack()
 	queue_redraw()
+
+
+func _move_roll(delta: float) -> void:
+	sprinting = false
+	sprint_start_left = 0.0
+	gliding = false
+	wall_holding = false
+	at_climb_top = false
+	crouch_time += delta
+	velocity.x = facing * lerpf(RUN_SPEED, float(tuning.roll_speed), roll_left / float(tuning.roll_duration))
+	velocity.y = minf(velocity.y + GRAVITY * delta, tuning.fall_speed_limit)
+	move_and_slide()
+	if roll_left <= delta or not is_on_floor() or is_on_wall():
+		cancel_roll()
+	else:
+		roll_left -= delta
+	queue_redraw()
+
+
+func cancel_roll() -> void:
+	if roll_left <= 0.0:
+		return
+	roll_left = 0.0
+	roll_cooldown_left = float(tuning.roll_cooldown)
+	velocity.x = clampf(velocity.x, -RUN_SPEED, RUN_SPEED)
 
 
 func _nearby_climb_prop(direction: float) -> ClimbableProp:
@@ -330,6 +406,8 @@ func _update_crouch(requested: bool, force_stand: bool = false) -> void:
 func hurt(source_x: float, damage: int = 1, effect: String = "") -> void:
 	if invincible_left > 0 or health <= 0:
 		return
+	if effect != "leech" and roll_left > float(tuning.roll_duration) - float(tuning.roll_invincible_seconds):
+		return
 	if effect == "poison" and gear.get("頭部") == "sealed_cap":
 		return
 	if vest_ready and gear.get("身體") in ["moss_vest", "earthen_armor"]:
@@ -345,6 +423,9 @@ func hurt(source_x: float, damage: int = 1, effect: String = "") -> void:
 		invincible_left = float(tuning.blocked_invincibility)
 		return
 	health = maxi(0, health - damage)
+	cancel_roll()
+	sprinting = false
+	sprint_start_left = 0.0
 	prop_climbing = false
 	at_climb_top = false
 	damaged.emit(source_x, damage, effect)
@@ -477,6 +558,13 @@ func respawn(at: Vector2) -> void:
 	rest()
 	invincible_left = float(tuning.hit_invincibility)
 	jump_grace = 0.0
+	air_jump_available = true
+	air_jump_effect_left = 0.0
+	roll_left = 0.0
+	roll_cooldown_left = 0.0
+	sprint_requested = false
+	sprinting = false
+	sprint_start_left = 0.0
 	gliding = false
 	wall_holding = false
 	prop_climbing = false
@@ -490,6 +578,10 @@ func show_electric_hit() -> void:
 
 
 func begin_door_action(direction: float, opening: bool) -> void:
+	cancel_roll()
+	sprinting = false
+	sprint_start_left = 0.0
+	air_jump_effect_left = 0.0
 	if not is_zero_approx(direction):
 		facing = direction
 	door_action = true
@@ -509,6 +601,13 @@ func end_door_action() -> void:
 
 
 func _draw() -> void:
+	if air_jump_effect_left > 0.0:
+		var progress := 1.0 - air_jump_effect_left / AIR_JUMP_EFFECT_DURATION
+		var center := to_local(air_jump_origin) + Vector2(0.0, progress * 8.0)
+		var width := lerpf(7.0, 28.0, progress)
+		var color := Color(0.88, 0.94, 0.82, 0.6 * (1.0 - progress))
+		draw_polyline(PackedVector2Array([center + Vector2(-width, -4.0), center + Vector2(-width * 0.5, 0.0),
+			center + Vector2(width * 0.5, 0.0), center + Vector2(width, -4.0)]), color, 2.0, true)
 	_draw_hunter()
 	if electric_hit_left > 0.0:
 		var frame := TrapArt.Frame.ARC if int(electric_hit_left * 30.0) % 2 == 0 else TrapArt.Frame.ARC_ALT
@@ -517,12 +616,15 @@ func _draw() -> void:
 
 
 func _draw_hunter() -> void:
-	if invincible_left > 0 and hurt_left <= 0 and int(invincible_left * 16) % 2 == 0:
+	if roll_left <= 0.0 and invincible_left > 0 and hurt_left <= 0 and int(invincible_left * 16) % 2 == 0:
 		return
 
 	var weapon := selected_weapon()
 	if door_action and hurt_left <= 0.0:
 		_draw_door_action(weapon)
+		return
+	if roll_left > 0.0:
+		HunterSprites.draw_roll(self, 1.0 - roll_left / float(tuning.roll_duration), facing)
 		return
 	if (wall_holding or (prop_climbing and not at_climb_top)) and hurt_left <= 0.0:
 		var climb_frame := int(animation_time * 12.0) % HunterAnimation.FRAME_COUNT
@@ -542,6 +644,10 @@ func _draw_hunter() -> void:
 			if attack_queued and attack_weapon == "fang_dagger":
 				step = blade_step % 3 + 1 if blade_chain_left > 0.0 and blade_chain_weapon == attack_weapon else 1
 			HunterSprites.draw_attack(self, attack_weapon, 1.0 - attack_left / attack_duration, facing, crouching, step)
+		return
+
+	if sprint_start_left > 0.0:
+		HunterSprites.draw_sprint_start(self, 1.0 - sprint_start_left / SPRINT_START_DURATION, facing)
 		return
 
 	var action := "idle"
@@ -577,7 +683,8 @@ func _draw_hunter() -> void:
 			frame = int(animation_time * 9) % HunterAnimation.FRAME_COUNT
 		else:
 			action = "walk" if walking else "run"
-			frame = int(animation_time * (9 if walking else 14)) % HunterAnimation.FRAME_COUNT
+			var stride_rate := 9 if walking else (21 if sprinting else 14)
+			frame = int(animation_time * stride_rate) % HunterAnimation.FRAME_COUNT
 	if weapon == "unarmed":
 		if action == "retreat":
 			action = "walk"

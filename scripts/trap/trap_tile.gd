@@ -236,6 +236,7 @@ func _update_portal() -> void:
 				arrival = destination
 	_hunter.global_position = arrival - Vector2(0, 1)
 	_hunter.reset_physics_interpolation()
+	_hunter.cancel_roll()
 	_hunter.velocity = Vector2.ZERO
 	var camera := _hunter.get_viewport().get_camera_2d()
 	if camera and _hunter.is_ancestor_of(camera):

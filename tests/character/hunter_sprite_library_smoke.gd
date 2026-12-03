@@ -11,6 +11,9 @@ var failures := 0
 
 func _initialize() -> void:
 	check_melee_pose()
+	check_strip("roll", Sprites.ROLL_SHEET, Sprites.ROLL_SIZE, Sprites.ROLL_ORIGIN, Sprites.ROLL_FRAMES)
+	check_strip("sprint launch", Sprites.SPRINT_START_SHEET, Sprites.SPRINT_START_SIZE,
+		Sprites.SPRINT_START_ORIGIN, Sprites.SPRINT_START_FRAMES)
 	var weapons: Array = Equipment.STARTING_WEAPONS + ["ember_staff"] + Armory.WEAPONS.keys()
 	for weapon: String in weapons:
 		var count := Sprites.attack_frames(weapon)
@@ -32,6 +35,29 @@ func _initialize() -> void:
 		print("%s sprite set checked" % weapon)
 	print("%d sheets checked, %d failures" % [checked, failures])
 	quit(1 if failures else 0)
+
+
+func check_strip(name: String, texture: Texture2D, cell: Vector2i, origin: Vector2, count: int) -> void:
+	checked += 1
+	var image := texture.get_image()
+	if image.get_size() != Vector2i(cell.x * count, cell.y):
+		fail("%s sheet must contain %d equal cells" % [name, count])
+		return
+	var prior_failures := failures
+	var unique := {}
+	var padding := Rect2i(Vector2i.ONE, cell - Vector2i(2, 2))
+	for frame in count:
+		var pose := image.get_region(Rect2i(Vector2i(frame * cell.x, 0), cell))
+		var bounds := pose.get_used_rect()
+		if not bounds.has_area() or not padding.encloses(bounds):
+			fail("%s frame %d is empty or clipped" % [name, frame])
+		if absf(bounds.end.y - origin.y) > 4.0:
+			fail("%s frame %d does not align with the ground anchor" % [name, frame])
+		unique[hash(pose.get_data())] = true
+	if unique.size() != count:
+		fail("%s sheet contains duplicated poses" % name)
+	if failures == prior_failures:
+		print("PASS %d distinct %s frames share a ground anchor" % [count, name])
 
 
 func check_melee_pose() -> void:

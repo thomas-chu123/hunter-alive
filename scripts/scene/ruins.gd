@@ -1348,7 +1348,7 @@ func _build_hud() -> void:
 	footer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	footer.offset_left = 24
 	footer.offset_right = -24
-	footer.offset_top = -94
+	footer.offset_top = -106
 	footer.offset_bottom = -20
 	var footer_rows := VBoxContainer.new()
 	footer.add_child(footer_rows)
@@ -1356,7 +1356,7 @@ func _build_hud() -> void:
 	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer_rows.add_child(prompt_label)
 	var help := _label(15, Color("#b6c9bc"))
-	help.text = "A / D 跑步　 Ctrl 慢走　 S 蹲下　 空白鍵 跳躍　 J 攻擊　 Q 換武器　 F 裝魂　 Shift 魂技　 E 互動　 I 裝備　 Esc 暫停"
+	help.text = "A / D 跑步　 X 衝刺（按住）　 C 翻滾　 Ctrl 慢走　 S 蹲下　 空白鍵 跳躍／二段跳\nJ 攻擊　 Q 換武器　 F 裝魂　 Shift 魂技　 E 互動　 I 裝備　 Esc 暫停"
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer_rows.add_child(help)
 

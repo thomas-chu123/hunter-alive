@@ -8,6 +8,14 @@ const MOTION_SIZE := Vector2i(448, 400)
 const MOTION_ORIGIN := Vector2(224, 254)
 const ATTACK_SIZE := Vector2i(560, 352)
 const ATTACK_ORIGIN := Vector2(280, 254)
+const ROLL_SHEET := preload("res://assets/characters/hunter/roll.png")
+const ROLL_SIZE := Vector2i(176, 144)
+const ROLL_ORIGIN := Vector2(88, 124)
+const ROLL_FRAMES := 6
+const SPRINT_START_SHEET := preload("res://assets/characters/hunter/sprint_start.png")
+const SPRINT_START_SIZE := Vector2i(288, 144)
+const SPRINT_START_ORIGIN := Vector2(196, 122)
+const SPRINT_START_FRAMES := 4
 const MOTION_FRAMES := COLUMNS
 const DYNAMIC_ATTACK_FRAMES := COLUMNS * ROWS
 # Each motion occupies one row. The hunter bow attack uses the third row of reaction.png.
@@ -40,6 +48,23 @@ static func draw_motion(canvas: Node2D, weapon: String, action: String, frame: i
 		if row >= 0:
 			_draw(canvas, weapon, atlas, row * COLUMNS + frame, facing, MOTION_SIZE, MOTION_ORIGIN, bob)
 			return
+
+
+static func draw_roll(canvas: Node2D, progress: float, facing: float) -> void:
+	_draw_strip(canvas, ROLL_SHEET, ROLL_SIZE, ROLL_ORIGIN, ROLL_FRAMES, progress, facing)
+
+
+static func draw_sprint_start(canvas: Node2D, progress: float, facing: float) -> void:
+	_draw_strip(canvas, SPRINT_START_SHEET, SPRINT_START_SIZE, SPRINT_START_ORIGIN, SPRINT_START_FRAMES, progress, facing)
+
+
+static func _draw_strip(canvas: Node2D, texture: Texture2D, cell_size: Vector2i, origin: Vector2,
+		count: int, progress: float, facing: float) -> void:
+	var frame := clampi(floori(progress * count), 0, count - 1)
+	var region := Rect2(Vector2(frame * cell_size.x, 0), Vector2(cell_size))
+	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1.0))
+	canvas.draw_texture_rect_region(texture, Rect2(-origin / SCALE, region.size / SCALE), region)
+	canvas.draw_set_transform(Vector2.ZERO)
 
 
 static func draw_attack(canvas: Node2D, weapon: String, progress: float, facing: float,

@@ -187,9 +187,11 @@ func test_portals(layer: TileMapLayer) -> void:
 	var exit := at(3260, 440)
 	prepare(fixed.global_position)
 	level.hunter.velocity = Vector2(200, -30)
+	level.hunter.roll_left = 0.2
 	advance(fixed, 1)
 	check(level.hunter.position.is_equal_approx(Vector2(3260, 439)) and level.hunter.velocity == Vector2.ZERO
 		and hits.is_empty() and cues == [&"portal"], "fixed portal teleports A to B, clears momentum and plays arrival sound")
+	check(level.hunter.roll_left == 0.0, "portal arrival cancels roll momentum on later frames")
 	advance(exit, 8)
 	check(level.hunter.position.x == 3260 and cues.size() == 1, "B never sends the hunter back")
 
