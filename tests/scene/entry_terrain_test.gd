@@ -1,6 +1,5 @@
 extends SceneTree
 
-const ENTRY := preload("res://scenes/entry.tscn")
 const Hunter := preload("res://scripts/character/ruin_hunter.gd")
 
 var failures := 0
@@ -11,7 +10,12 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	var entry := ENTRY.instantiate()
+	var arguments := OS.get_cmdline_user_args()
+	if not arguments.is_empty() and not ProjectSettings.load_resource_pack(arguments[0]):
+		printerr("FAIL: could not load export pack: ", arguments[0])
+		quit(1)
+		return
+	var entry := (load("res://scenes/entry.tscn") as PackedScene).instantiate()
 	var landscape := entry.get_node("Landscape")
 	# Exercise the authored terrain and scene tiles without loading campaign state.
 	entry.remove_child(landscape)
@@ -21,6 +25,9 @@ func run() -> void:
 	var terrain: TileMapLayer = landscape.get_node("Terrain")
 	await physics_frame
 	await physics_frame
+	var spawn_tile := terrain.get_cell_tile_data(Vector2i(11, 27))
+	check(spawn_tile != null and spawn_tile.get_collision_polygons_count(0) > 0,
+		"spawn tile retains its authored collision polygon")
 
 	var maples: TileMapLayer = landscape.get_node("BackgroundProps")
 	var maple_cell := Vector2i(26, 27)
@@ -43,6 +50,10 @@ func run() -> void:
 	var hunter := Hunter.new()
 	hunter.position = Vector2(220, 526)
 	root.add_child(hunter)
+	for frame in 60:
+		await physics_frame
+	check(hunter.is_on_floor() and absf(hunter.position.y - 540.0) < 0.2,
+		"hunter lands and stays at the spawn at %s" % hunter.position)
 	Input.action_press("hunt_right")
 	var touched_terrain_wall := false
 	var fell := false

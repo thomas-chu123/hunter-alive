@@ -176,7 +176,7 @@ var bag_count: Label
 var destroy_item: Button
 var destroy_dialog: ConfirmationDialog
 var pending_destroy_uid := 0
-var font: SystemFont
+var font := preload("res://assets/npc/noto_sans_tc.ttf")
 var _ambient_light: CanvasModulate
 var _clear_ambient: Color
 var _sunlight: DirectionalLight2D
@@ -1305,8 +1305,6 @@ func _draw() -> void:
 
 
 func _build_hud() -> void:
-	font = SystemFont.new()
-	font.font_names = PackedStringArray(["Noto Sans CJK TC", "Microsoft JhengHei", "PingFang TC", "sans-serif"])
 	var hud := CanvasLayer.new()
 	hud.layer = 3
 	add_child(hud)

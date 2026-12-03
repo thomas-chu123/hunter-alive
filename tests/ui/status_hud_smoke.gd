@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Ruins := preload("res://scripts/scene/ruins.gd")
+const UI_FONT := preload("res://assets/npc/noto_sans_tc.ttf")
 
 var failed := false
 
@@ -10,9 +11,19 @@ func _initialize() -> void:
 
 
 func run() -> void:
+	change_scene_to_file("res://scenes/title.tscn")
+	await scene_changed
+	var title_button: Button = current_scene.new_game
+	check(title_button.get_theme_font("font") == UI_FONT and UI_FONT.has_char("獵".unicode_at(0)),
+		"title uses the bundled Traditional Chinese font")
+
 	change_scene_to_file("res://scenes/ruins.tscn")
 	await scene_changed
 	var level: Ruins = current_scene
+	check(level.health_label.get_theme_font("font") == UI_FONT
+		and level.objective_label.get_theme_font("font") == UI_FONT
+		and level.pause_return_to_title.get_theme_font("font") == UI_FONT,
+		"HUD, objective and pause menu use the bundled font")
 	var hunter := level.hunter
 	for enemy in level.enemies:
 		enemy.queue_free()

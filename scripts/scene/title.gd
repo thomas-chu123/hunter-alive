@@ -16,13 +16,10 @@ var volume: HSlider
 var fullscreen: CheckButton
 var notice: Label
 var confirmation: ConfirmationDialog
-var font: SystemFont
 
 
 func _ready() -> void:
 	get_node("/root/GameMusic").play_region(Music.TITLE)
-	font = SystemFont.new()
-	font.font_names = PackedStringArray(["Noto Sans CJK TC", "Microsoft JhengHei", "sans-serif"])
 
 	var backdrop := TextureRect.new()
 	backdrop.texture = preload("res://assets/environment/common/backdrops/ancient_temple.png")
@@ -83,7 +80,6 @@ func _ready() -> void:
 	settings.add_child(volume)
 	fullscreen = CheckButton.new()
 	fullscreen.text = "全螢幕"
-	fullscreen.add_theme_font_override("font", font)
 	settings.add_child(fullscreen)
 	_button(settings, "返回", _close_settings)
 	settings.hide()
@@ -96,9 +92,6 @@ func _ready() -> void:
 	confirmation.dialog_text = "要覆蓋目前的營火存檔嗎？"
 	confirmation.ok_button_text = "覆蓋並開始"
 	confirmation.cancel_button_text = "取消"
-	confirmation.get_label().add_theme_font_override("font", font)
-	confirmation.get_ok_button().add_theme_font_override("font", font)
-	confirmation.get_cancel_button().add_theme_font_override("font", font)
 	add_child(confirmation)
 	confirmation.confirmed.connect(_new_game)
 
@@ -184,7 +177,6 @@ func _label(value: String, font_size: int, ink: Color) -> Label:
 	var label := Label.new()
 	label.text = value
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_override("font", font)
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", ink)
 	return label
@@ -194,7 +186,6 @@ func _button(parent: VBoxContainer, value: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = value
 	button.custom_minimum_size.y = 44
-	button.add_theme_font_override("font", font)
 	button.add_theme_font_size_override("font_size", 19)
 	button.pressed.connect(action)
 	parent.add_child(button)
