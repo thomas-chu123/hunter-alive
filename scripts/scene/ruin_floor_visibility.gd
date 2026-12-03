@@ -12,7 +12,7 @@ var _below := ColorRect.new()
 
 
 func _init(terrain: TileMapLayer, hunter: Node2D, level_width: float, ground_y: float) -> void:
-	layer = 1
+	layer = 2
 	_hunter = hunter
 	_ground_y = ground_y
 	var tile_size := terrain.tile_set.tile_size

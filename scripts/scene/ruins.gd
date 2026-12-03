@@ -1302,7 +1302,7 @@ func _build_hud() -> void:
 	font = SystemFont.new()
 	font.font_names = PackedStringArray(["Noto Sans CJK TC", "Microsoft JhengHei", "PingFang TC", "sans-serif"])
 	var hud := CanvasLayer.new()
-	hud.layer = 2
+	hud.layer = 3
 	add_child(hud)
 	var root := Control.new()
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE

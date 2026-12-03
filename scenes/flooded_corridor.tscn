@@ -14,11 +14,24 @@
 [ext_resource type="Script" uid="uid://cb2e02jbpr5sh" path="res://scripts/scene/ruins.gd" id="ruins"]
 [ext_resource type="TileSet" uid="uid://con8hl5nkiqgu" path="res://assets/environment/common/terrain/terrain_tileset.tres" id="terrain_tileset"]
 [ext_resource type="PackedScene" path="res://assets/environment/common/traps/trap_tilemap.tscn" id="traps"]
+[ext_resource type="Script" path="res://scripts/weather/weather_view.gd" id="weather_view"]
 
 [node name="FloodedCorridor" type="Node2D" unique_id=964541271]
 script = ExtResource("ruins")
 region = 1
 metadata/weather_environment = "indoor"
+
+[node name="Weather" type="CanvasLayer" parent="."]
+layer = 1
+
+[node name="WeatherView" type="Control" parent="Weather"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("weather_view")
 
 [node name="Backdrop" type="CanvasLayer" parent="." unique_id=468069089]
 layer = -1
@@ -28,6 +41,14 @@ position = Vector2(-110, 0)
 scale = Vector2(1.6500922, 1.2500001)
 texture = ExtResource("background")
 centered = false
+
+[node name="Sunlight" type="DirectionalLight2D" parent="."]
+enabled = false
+rotation = -0.55850536
+color = Color(1, 0.88, 0.66, 1)
+energy = 0.48
+shadow_enabled = true
+shadow_filter = 2
 
 [node name="Landscape" type="Node2D" parent="." unique_id=1757171043]
 script = ExtResource("landscape")

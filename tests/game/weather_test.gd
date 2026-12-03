@@ -1,6 +1,7 @@
 extends SceneTree
 
 const WeatherView := preload("res://scripts/weather/weather_view.gd")
+const Campaign := preload("res://scripts/game/campaign.gd")
 
 var failures := 0
 var changes := 0
@@ -42,6 +43,7 @@ func run() -> void:
 	check(weather.current_weather.sun and weather.current_weather.rain == 0.0, "unknown stage restores defaults")
 	view.free()
 	await check_entry_weather(weather)
+	await check_campaign_weather(weather)
 	quit(int(failures > 0))
 
 
@@ -106,3 +108,56 @@ func check_entry_weather(weather: Node) -> void:
 	check(not is_instance_valid(view) and not is_instance_valid(rain)
 		and not is_instance_valid(wind) and not is_instance_valid(thunder),
 		"leaving entry frees the weather view, playing loops, and queued thunder together")
+
+
+func check_campaign_weather(weather: Node) -> void:
+	for path: String in Campaign.SCENES:
+		var name := path.get_file().get_basename()
+		var rules: Dictionary = weather.load_stage_rules().stages[name]
+		var inside: bool = rules.inside == 1
+		var packed := load(path) as PackedScene
+		check(packed != null, "%s loads" % name)
+		if packed == null:
+			continue
+		var scene := packed.instantiate()
+		var view := scene.get_node_or_null("Weather/WeatherView") as WeatherView
+		var sun := scene.get_node_or_null("Sunlight") as DirectionalLight2D
+		check(view != null and sun != null and sun.enabled == not inside,
+			"%s authors WeatherView and the appropriate Sunlight state" % name)
+		if view == null or sun == null:
+			scene.free()
+			continue
+		var clear_energy := sun.energy
+		scene.free()
+
+		weather.set_weather(1.0, 1.0, 1.0, 1.0, 1.0)
+		weather._process(2.0)
+		change_scene_to_packed(packed)
+		await scene_changed
+		view = current_scene.get_node("Weather/WeatherView") as WeatherView
+		sun = current_scene.get_node("Sunlight") as DirectionalLight2D
+		var weather_layer := current_scene.get_node("Weather") as CanvasLayer
+		var hud := current_scene.health_hearts.get_canvas_layer_node() as CanvasLayer
+		var floor_mask := current_scene.get_node_or_null("FloorVisibility") as CanvasLayer
+		check(view.size.is_equal_approx(root.get_visible_rect().size)
+			and view.mouse_filter == Control.MOUSE_FILTER_IGNORE and weather_layer.layer < hud.layer
+			and (not inside or (floor_mask != null and weather_layer.layer < floor_mask.layer
+				and floor_mask.layer < hud.layer)),
+			"%s draws full-screen weather beneath the HUD and any floor mask" % name)
+
+		var expected_rain := float(rules.rain_percent) / 100.0 if rules.weather_enable == 1 else 0.0
+		check(is_equal_approx(view.rain, expected_rain) and view.is_processing() == (expected_rain > 0.0)
+			and is_zero_approx(view.storm) and is_zero_approx(view.lightning)
+			and view.sun == not inside and sun.enabled == not inside,
+			"%s applies its own weather and sunlight on scene change" % name)
+		var was_enabled: int = rules.weather_enable
+		var previous_rain: int = rules.rain_percent
+		rules.weather_enable = 1
+		rules.rain_percent = 65
+		weather.set_weather_from_stage(name, true)
+		check(is_equal_approx(view.rain, 0.65) and view.is_processing()
+			and (not sun.enabled if inside else sun.energy < clear_energy),
+			"%s responds to configured rain while honoring its indoor or outdoor lighting" % name)
+		rules.weather_enable = was_enabled
+		rules.rain_percent = previous_rain
+		weather.set_weather_from_stage(name, true)

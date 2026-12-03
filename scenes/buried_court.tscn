@@ -14,11 +14,24 @@
 [ext_resource type="TileSet" uid="uid://duoltqhmdb57y" path="res://assets/npc/npc_tileset.tres" id="npc_tileset"]
 [ext_resource type="TileSet" uid="uid://b5gpot2gdb4vq" path="res://data/dialogue/hunter_thoughts.tres" id="hunter_thoughts_tileset"]
 [ext_resource type="Script" uid="uid://c24e6n2qhi4eq" path="res://scripts/scene/npc_tile_map.gd" id="npc_layer"]
+[ext_resource type="Script" path="res://scripts/weather/weather_view.gd" id="weather_view"]
 
 [node name="BuriedCourt" type="Node2D" unique_id=720679976]
 metadata/weather_environment = "indoor"
 script = ExtResource("ruins")
 region = 2
+
+[node name="Weather" type="CanvasLayer" parent="."]
+layer = 1
+
+[node name="WeatherView" type="Control" parent="Weather"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("weather_view")
 
 [node name="Backdrop" type="CanvasLayer" parent="." unique_id=613956155]
 layer = -1
@@ -28,6 +41,14 @@ position = Vector2(-110, 0)
 scale = Vector2(0.6316759, 0.6316759)
 texture = ExtResource("background")
 centered = false
+
+[node name="Sunlight" type="DirectionalLight2D" parent="."]
+enabled = false
+rotation = -0.55850536
+color = Color(1, 0.88, 0.66, 1)
+energy = 0.48
+shadow_enabled = true
+shadow_filter = 2
 
 [node name="Landscape" type="Node2D" parent="." unique_id=208516553]
 script = ExtResource("landscape")

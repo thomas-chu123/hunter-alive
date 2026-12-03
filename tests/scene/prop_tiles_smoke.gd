@@ -236,8 +236,9 @@ func check_lighting(level: Ruins) -> void:
 	var nearby := level.hunter.get_node_or_null("NearbyLight") as PointLight2D
 	var ambient_luminance := ambient.color.get_luminance() if ambient != null else 0.0
 	var inside: bool = level.rules_for_scene().inside == 1
+	var sun := level.get_node_or_null("Sunlight") as DirectionalLight2D
 	check((ambient_luminance >= 0.28 and ambient_luminance <= 0.38 if inside else ambient_luminance > 0.38)
-		and level.has_node("Sunlight") == not inside and level.background.self_modulate == ambient.color
+		and sun != null and sun.enabled == not inside and level.background.self_modulate == ambient.color
 		and level.health_hearts.get_canvas() != ambient.get_canvas(), "%s uses moderate ambient light with a separate HUD canvas" % path)
 	check(nearby == null, "%s uses scene light sources" % path)
 	for campfire in level.landscape.campfires:

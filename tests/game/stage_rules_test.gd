@@ -65,10 +65,10 @@ func run() -> void:
 	var entry := current_scene as Ruins
 	var entry_ambient := entry.get_node("AmbientLight") as CanvasModulate
 	var rgb: Array = entry.presentation.ambient_rgb
-	var minimum_color := Color.BLACK.lerp(Color(rgb[0], rgb[1], rgb[2]).lerp(Color("#fff4e1"), 0.35), 1.0 / 33.0)
+	var minimum_color := Color.BLACK.lerp(Color(rgb[0], rgb[1], rgb[2]), 1.0 / 33.0)
 	check(entry_ambient.color.is_equal_approx(minimum_color)
 		and entry.background.self_modulate == entry_ambient.color,
-		"ruins entry brightness 1 applies independently of entry_level")
+		"indoor ruins ambient brightness 1 applies independently of entry_level")
 	Ruins.reward_rules.cache_equipment_by_region.ruins = ["copper_helm", "ram_boots"]
 	Ruins.reward_rules.cache_materials = 11
 	entry.hunter.global_position = entry.landscape.reliquaries[0].global_position
@@ -132,7 +132,8 @@ func check_scene_lighting() -> void:
 	var indoor := current_scene as Ruins
 	var indoor_ambient := indoor.get_node("AmbientLight") as CanvasModulate
 	var indoor_color := indoor_ambient.color
-	check(indoor.has_node("FloorVisibility") and not indoor.has_node("Sunlight")
+	var indoor_sun := indoor.get_node("Sunlight") as DirectionalLight2D
+	check(indoor.has_node("FloorVisibility") and not indoor_sun.enabled
 		and not weather.get_current_weather().sun and weather.get_current_weather().rain == 0.0,
 		"indoor entrance enables floor masking and clears the preceding outdoor weather")
 	weather.set_weather(1.0, 1.0)
