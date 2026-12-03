@@ -5,6 +5,7 @@ const Hunter := preload("res://scripts/character/ruin_hunter.gd")
 const Monster := preload("res://scripts/character/ruin_monster.gd")
 const EnemyEffects := preload("res://scripts/effects/ruin_enemy_effects.gd")
 const HitEffects := preload("res://scripts/effects/ruin_hit_effects.gd")
+const CombatCamera := preload("res://scripts/scene/ruin_combat_camera.gd")
 const Landscape := preload("res://scripts/scene/ruin_landscape.gd")
 const CampSave := preload("res://scripts/game/camp_save.gd")
 const Preferences := preload("res://scripts/game/game_preferences.gd")
@@ -52,6 +53,7 @@ var hunter: Hunter
 var hit_effects: HitEffects
 @onready var landscape: Landscape = $Landscape
 var camera: Camera2D
+var combat_camera: CombatCamera
 @onready var background: Sprite2D = $Backdrop/Temple
 @onready var backdrop_origin := background.position
 @onready var backdrop_scale := background.scale
@@ -208,16 +210,14 @@ func _ready() -> void:
 	var listener := AudioListener2D.new()
 	hunter.add_child(listener)
 	listener.make_current()
-	camera = Camera2D.new()
-	camera.limit_left = 0
-	camera.limit_right = level_width
-	camera.limit_top = presentation.stage_camera_top if stage > 0 else presentation.entry_camera_top
-	camera.limit_bottom = presentation.camera_bottom
-	camera.position.y = presentation.stage_camera_y if stage > 0 else presentation.entry_camera_y
-	camera.position_smoothing_enabled = true
-	camera.position_smoothing_speed = presentation.camera_smoothing
-	hunter.add_child(camera)
-	camera.reset_smoothing()
+	combat_camera = CombatCamera.new()
+	combat_camera.name = "CombatCamera"
+	add_child(combat_camera)
+	var camera_top: int = presentation.stage_camera_top if stage > 0 else presentation.entry_camera_top
+	var camera_y: float = presentation.stage_camera_y if stage > 0 else presentation.entry_camera_y
+	combat_camera.setup(hunter, Vector4i(0, camera_top, level_width, presentation.camera_bottom),
+		camera_y, presentation.camera_smoothing)
+	camera = combat_camera.camera
 	if rules_for_scene().get("inside", 0) == 1:
 		var terrain: TileMapLayer = $Landscape/Terrain
 		var ground_y := to_global(Vector2(0, Landscape.FLOOR_Y)).y
@@ -345,6 +345,7 @@ func _physics_process(delta: float) -> void:
 		return
 	hunter.shallow_water = stage == 0 and region == Campaign.Region.CORRIDOR and hunter.position.y > 522.0 and hunter.position.x > 1580 and hunter.position.x < 2220
 	_update_arrows(delta)
+	combat_camera.update_combat(delta, enemies, _hostile_projectile_near_hunter())
 	_update_glyphs(delta)
 	_collect_drops()
 	if Input.is_action_just_pressed("hunt_equip"):
@@ -507,6 +508,15 @@ func _launch_enemy_projectile(origin: Vector2, direction: float, attack: Diction
 	hit_effects.play_event("enemy_launch", origin, direction, tint)
 
 
+func _hostile_projectile_near_hunter() -> bool:
+	for projectile in arrows:
+		if projectile.has("hostile"):
+			var separation: Vector2 = projectile.at - hunter.position
+			if absf(separation.x) <= CombatCamera.THREAT_DISTANCE and absf(separation.y) <= CombatCamera.VERTICAL_DISTANCE:
+				return true
+	return false
+
+
 func _update_glyphs(delta: float) -> void:
 	for index in range(glyphs.size() - 1, -1, -1):
 		var glyph := glyphs[index]
@@ -610,6 +620,9 @@ func _hit_monster(monster: Monster, damage: int, weapon_hit: bool, point: Vector
 	if result == Monster.HitResult.BLOCKED:
 		hit_effects.guard_impact(point, direction)
 		return
+	if is_instance_valid(combat_camera) and (result == Monster.HitResult.DISARMED
+			or (weapon in Hunter.SHORT_BLADES and blade_step == 3)):
+		combat_camera.punctuate_hit(monster)
 	if weapon == "ember_staff":
 		hit_effects.fire_impact(point)
 		return
@@ -1130,7 +1143,7 @@ func _retry() -> void:
 	var blade: Dictionary = Bestiary.loot.guardian_blade
 	drops = drops.filter(func(drop: Dictionary) -> bool: return bool(get(blade.defeat_flag)) and drop.kind == blade.item)
 	hunter.respawn(_camp_start())
-	camera.reset_smoothing()
+	combat_camera.reset_to_explore()
 	_spawn_enemies()
 	_play_level_music()
 	restarting = false
