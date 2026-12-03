@@ -1160,7 +1160,9 @@ func _sync_region_gate() -> void:
 			landscape.portal_open = guardian_felled
 		Campaign.Region.CORRIDOR:
 			landscape.portal_open = lantern_found
-			landscape.get_node("Darkness").visible = not lantern_found
+			var darkness := landscape.get_node_or_null("Darkness") as CanvasItem
+			if darkness != null:
+				darkness.visible = not lantern_found
 			for gate in landscape.light_gates:
 				gate.get_node("Bar").visible = not lantern_found
 				gate.get_node("Collision").set_deferred("disabled", lantern_found)

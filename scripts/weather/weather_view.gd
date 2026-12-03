@@ -2,6 +2,9 @@ extends Control
 
 const BOLT_TRAVEL := 0.16
 const BOLT_DURATION := 0.38
+const RAIN_SOUND := preload("res://assets/audio/weather/rain.wav")
+const WIND_SOUND := preload("res://assets/audio/weather/wind.wav")
+const THUNDER_SOUND := preload("res://assets/audio/weather/thunder.wav")
 
 var sun := false
 var storm := 0.0
@@ -12,20 +15,23 @@ var bolt := PackedVector2Array()
 var bolt_age := BOLT_DURATION
 var lightning := 0.0
 var elapsed := 0.0
+var _rng := RandomNumberGenerator.new()
+var _strike_in := 0.0
+var _thunder_in := -1.0
+var _rain_player: AudioStreamPlayer
+var _wind_player: AudioStreamPlayer
+var _thunder_player: AudioStreamPlayer
 
 func _ready() -> void:
+	_rain_player = _make_player(RAIN_SOUND, true)
+	_wind_player = _make_player(WIND_SOUND, true)
+	_thunder_player = _make_player(THUNDER_SOUND, false)
 	var weather := get_node("/root/WorldWeather")
 	weather.weather_changed.connect(_on_weather_changed)
 	_on_weather_changed(weather.get_current_weather())
 
 func _draw() -> void:
 	if size.x <= 0 or size.y <= 0:
-		return
-	if sun:
-		var center := size * Vector2(0.86, 0.16)
-		for ring in range(6, 0, -1):
-			draw_circle(center, 10.0 + ring * 6.0, Color(1.0, 0.79, 0.42, 0.045), true, -1.0, true)
-		draw_circle(center, 13.0, Color(1.0, 0.90, 0.66, 0.86), true, -1.0, true)
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.09, 0.14, 0.20, rain * 0.18 + storm * 0.16))
 	var drift := wind * 170.0 + storm * 240.0
@@ -51,19 +57,33 @@ func _draw() -> void:
 	if bolt_age < BOLT_DURATION:
 		_draw_lightning()
 
-func _process(delta):
+func _process(delta: float) -> void:
 	elapsed += delta
-	bolt_age += delta
-	if bolt_age >= BOLT_DURATION:
-		bolt_age = 0.0
-		_generate_lightning()
+	if lightning > 0.0:
+		bolt_age = minf(bolt_age + delta, BOLT_DURATION)
+		if _thunder_in >= 0.0:
+			_thunder_in -= delta
+			if _thunder_in <= 0.0:
+				_thunder_in = -1.0
+				_thunder_player.play()
+		_strike_in -= delta
+		if _strike_in <= 0.0:
+			_generate_lightning()
+	queue_redraw()
 
 func _generate_lightning() -> void:
-	# 生成閃電
-	bolt = PackedVector2Array()
-	for i in 10:
-		var point := Vector2(randf(), randf())
-		bolt.append(point)
+	var x := _rng.randf_range(0.24, 0.76)
+	bolt.clear()
+	bolt.append(Vector2(x, 0.0))
+	for i in range(1, 10):
+		x = clampf(x + _rng.randf_range(-0.085, 0.085), 0.12, 0.88)
+		bolt.append(Vector2(x, i / 10.0))
+	bolt_age = 0.0
+	_thunder_in = BOLT_TRAVEL + _rng.randf_range(0.4, 1.4)
+	_schedule_strike()
+
+func _schedule_strike() -> void:
+	_strike_in = _rng.randf_range(8.0, 15.0) / maxf(lightning, 1.0 / 3.0)
 
 func _draw_lightning() -> void:
 	var fade := 1.0 - clampf((bolt_age - BOLT_TRAVEL) / (BOLT_DURATION - BOLT_TRAVEL), 0.0, 1.0)
@@ -77,12 +97,45 @@ func _draw_lightning() -> void:
 		draw_line(start, tip, Color(0.56, 0.73, 1.0, 0.65 * fade), width * 3.0, true)
 		draw_line(start, tip, Color(0.94, 0.97, 1.0, fade), width, true)
 
-func _on_weather_changed(weather_data):
-	# 接收天氣變更事件
+func _on_weather_changed(weather_data) -> void:
+	var previous_lightning := lightning
 	sun = weather_data.sun
 	storm = weather_data.storm
 	wind = weather_data.wind
 	rain = weather_data.rain
 	snow = weather_data.snow
 	lightning = weather_data.lightning
+	_update_loop(_rain_player, rain)
+	_update_loop(_wind_player, maxf(wind, storm))
+	if lightning > 0.0:
+		_thunder_player.volume_db = linear_to_db(lightning * 0.36)
+		if previous_lightning <= 0.0:
+			_schedule_strike()
+	elif previous_lightning > 0.0:
+		bolt.clear()
+		bolt_age = BOLT_DURATION
+		_thunder_in = -1.0
+		_thunder_player.stop()
+	set_process(rain > 0.0 or wind > 0.0 or storm > 0.0 or snow > 0.0 or lightning > 0.0)
 	queue_redraw()
+
+func _make_player(sound: AudioStreamWAV, loop: bool) -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	if loop:
+		var stream := sound.duplicate() as AudioStreamWAV
+		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		stream.loop_end = roundi(stream.get_length() * stream.mix_rate)
+		player.stream = stream
+	else:
+		player.stream = sound
+	add_child(player)
+	return player
+
+func _update_loop(player: AudioStreamPlayer, intensity: float) -> void:
+	if intensity <= 0.0:
+		if player.playing:
+			player.stop()
+		return
+	player.volume_db = linear_to_db(intensity * 0.36)
+	if not player.playing:
+		player.play()

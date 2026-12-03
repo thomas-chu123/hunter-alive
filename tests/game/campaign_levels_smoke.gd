@@ -68,9 +68,21 @@ func run() -> void:
 	if not check(exit != null and exit.scene_exit, "forest exit is an interactive door"):
 		quit(1)
 		return
-	move_to_exit(level)
-	level.hunter.global_position += Vector2(-34, 0)
-	level._interact()
+	level.hunter.global_position = exit.global_position + Vector2(-34, -8)
+	level.hunter.velocity = Vector2.ZERO
+	for frame in range(12):
+		await physics_frame
+	check(level.hunter.is_on_floor() and exit.can_reach(level.hunter),
+		"the hunter can stand within reach of the upper ruins exit")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_E
+	key.pressed = true
+	Input.parse_input_event(key)
+	for frame in range(3):
+		await physics_frame
+	key = key.duplicate() as InputEventKey
+	key.pressed = false
+	Input.parse_input_event(key)
 	if not check(exit.motion != null, "forest exit plays the door animation"):
 		quit(1)
 		return
@@ -81,6 +93,12 @@ func run() -> void:
 	if not await wait_for_region(Campaign.Region.CORRIDOR):
 		quit(1)
 		return
+	level = current_scene as Level
+	check(level.materials == 3 and level.hunter.is_physics_processing() and not level.completed,
+		"one press enters the playable corridor with the hunter's progress")
+	var gate := level.landscape.light_gates[0]
+	var barrier: CollisionShape2D = gate.get_node("Collision")
+	check(not barrier.disabled, "arrival keeps the corridor gate locked")
 
 	var checkpoint: Dictionary = Save.read().get("state", {})
 	check(checkpoint.get("stage") == 0 and checkpoint.get("region") == Campaign.Region.CORRIDOR,
@@ -101,7 +119,15 @@ func run() -> void:
 	check(level.materials == 17, "Continue preserves progress when opening the region entrance")
 	level._interact()
 	check(not level.transitioning, "corridor exit stays locked without the lantern")
-	level.lantern_found = true
+	gate = level.landscape.light_gates[0]
+	barrier = gate.get_node("Collision")
+	level.hunter.position = Vector2(1125, 539)
+	level._drop("lantern", level.hunter.position.x)
+	for frame in range(40):
+		await physics_frame
+	check(level.lantern_found and barrier.disabled and not gate.get_node("Bar").visible,
+		"collecting the lantern opens the corridor's physical gate")
+	move_to_exit(level)
 	level._interact()
 	if not await wait_for_region(Campaign.Region.COURT):
 		quit(1)

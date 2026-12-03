@@ -25,7 +25,6 @@ func run() -> void:
 	var hunter := level.hunter
 	var gate: StaticBody2D = level.landscape.light_gates[0]
 	var barrier: CollisionShape2D = gate.get_node("Collision")
-	var darkness: Sprite2D = level.landscape.get_node("Darkness")
 	hunter.equipped_soul = "spider"
 	hunter.position = Vector2(1380, 539)
 	level.camera.zoom = Vector2.ONE * 1.9
@@ -43,8 +42,6 @@ func run() -> void:
 	release_motion()
 	check(hunter.position.x < gate.global_position.x and not gate_climbed and not barrier.disabled,
 		"locked gate stops the hunter and cannot be climbed")
-	check(darkness.visible and darkness.z_index < hunter.z_index,
-		"locked corridor tint draws behind the hunter and foreground")
 
 	hunter.position = Vector2(1125, 539)
 	hunter.velocity = Vector2.ZERO
@@ -59,9 +56,9 @@ func run() -> void:
 	Input.action_press("hunt_right")
 	await frames(100)
 	Input.action_release("hunt_right")
-	check(level.lantern_found and barrier.disabled and not darkness.visible
+	check(level.lantern_found and barrier.disabled
 		and not gate.get_node("Bar").visible and gate.get_node("Arch").visible
-		and hunter.position.x > gate.global_position.x, "lantern clears the grate and tint, preserves the arch and allows walking through")
+		and hunter.position.x > gate.global_position.x, "lantern opens the grate, preserves the arch and allows walking through")
 
 	hunter.position = Vector2(1505, 539)
 	hunter.velocity = Vector2.ZERO

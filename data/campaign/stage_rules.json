@@ -10,10 +10,10 @@
 			"inside": 0,
 			"ambient_brightness": 80,
 			"weather_enable": 1,
-			"rain_percent": 1,
+			"rain_percent": 5,
 			"storm_percent": 0,
-			"ligthning_percent": 1,
-			"windy_percent": 1,
+			"ligthning_percent": 0,
+			"windy_percent": 0,
 			"snow_percent": 0
 		},
 		"ruins": {
