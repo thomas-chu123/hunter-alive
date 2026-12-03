@@ -4,6 +4,7 @@ const Armory := preload("res://scripts/game/ruin_armory.gd")
 const Equipment := preload("res://scripts/game/ruin_equipment.gd")
 const Sprites := preload("res://scripts/character/hunter_sprites.gd")
 const Art := preload("res://scripts/character/hunter_weapon_art.gd")
+const HunterAnimation := preload("res://scripts/character/hunter_animation.gd")
 
 var checked := 0
 var failures := 0
@@ -14,6 +15,10 @@ func _initialize() -> void:
 	check_strip("roll", Sprites.ROLL_SHEET, Sprites.ROLL_SIZE, Sprites.ROLL_ORIGIN, Sprites.ROLL_FRAMES)
 	check_strip("sprint launch", Sprites.SPRINT_START_SHEET, Sprites.SPRINT_START_SIZE,
 		Sprites.SPRINT_START_ORIGIN, Sprites.SPRINT_START_FRAMES)
+	var crouch_walk: Texture2D = HunterAnimation.FRAMES["crouch_walk"]
+	var crouch_cell := Vector2i(HunterAnimation.FRAME_WIDTH, HunterAnimation.FRAMES["crouch"].get_height())
+	check_strip("crouch walk", crouch_walk, crouch_cell,
+		Vector2(crouch_cell.x * 0.5, 165), HunterAnimation.FRAME_COUNT)
 	var weapons: Array = Equipment.STARTING_WEAPONS + ["ember_staff"] + Armory.WEAPONS.keys()
 	for weapon: String in weapons:
 		var count := Sprites.attack_frames(weapon)

@@ -48,13 +48,14 @@ const MELEE_SWINGS := {
 	"gate_halberd": [0.09, Color("#f2d396")],
 }
 
-# Grip pixels and knife outlines in the original movement frames.
+# Grip pixels and knife outlines in the movement frames.
 const MOTION_GRIPS := {
 	"jump": [Vector2(266, 132), Vector2(275, 85), Vector2(275, 73), Vector2(276, 88)],
 	"land": [Vector2(267, 88), Vector2(266, 120), Vector2(266, 100), Vector2(259, 89)],
 	"glide": [Vector2(277, 69), Vector2(285, 74), Vector2(285, 80), Vector2(268, 91)],
 	"hurt": [Vector2(260, 80), Vector2(244, 89), Vector2(254, 108), Vector2(253, 93)],
 	"crouch": [Vector2(266, 94), Vector2(266, 117), Vector2(275, 149), Vector2(267, 95)],
+	"crouch_walk": [Vector2(276, 105), Vector2(270, 118), Vector2(277, 107), Vector2(276, 91)],
 }
 const MOTION_KNIVES := {
 	"jump": [
@@ -87,6 +88,7 @@ const MOTION_KNIVES := {
 		[],
 		[Vector2(272, 87), Vector2(303, 78), Vector2(295, 96), Vector2(274, 102)],
 	],
+	"crouch_walk": [[], [], [], []],
 }
 const MOTION_ANGLE := {
 	"jump": [0.4, 0.22, 0.12, 0.27],
@@ -94,6 +96,7 @@ const MOTION_ANGLE := {
 	"glide": [0.18, 0.12, 0.12, 0.24],
 	"hurt": [-0.40, -0.25, 0.36, 0.16],
 	"crouch": [0.35, 0.62, 0.95, 0.35],
+	"crouch_walk": [0.62, 0.66, 0.62, 0.57],
 }
 
 static var clean_bodies := {}

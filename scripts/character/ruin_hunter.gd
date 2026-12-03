@@ -15,6 +15,7 @@ const ClimbableProp := preload("res://assets/environment/common/props/traversal/
 const Config := preload("res://scripts/game/config_table.gd")
 const AIR_JUMP_EFFECT_DURATION := 0.24
 const SPRINT_START_DURATION := 0.18
+const CROUCH_WALK_FRAME_DISTANCE := 7.0
 static var tuning := Config.read("characters/hunter")
 static var RUN_SPEED: float = tuning.run_speed
 static var WALK_SPEED: float = tuning.walk_speed
@@ -77,6 +78,7 @@ var sprint_start_left := 0.0
 var roll_left := 0.0
 var roll_cooldown_left := 0.0
 var crouch_time := 0.0
+var crouch_walk_distance := 0.0
 var rise_left := 0.0
 var landing_left := 0.0
 var hurt_left := 0.0
@@ -162,6 +164,7 @@ func _physics_process(delta: float) -> void:
 	var new_sprint_request := wants_sprint and not sprint_requested
 	sprint_requested = wants_sprint
 	if door_action:
+		crouch_walk_distance = 0.0
 		velocity.x = 0.0
 		velocity.y = minf(velocity.y + GRAVITY * delta, tuning.fall_speed_limit)
 		move_and_slide()
@@ -275,6 +278,11 @@ func _physics_process(delta: float) -> void:
 	velocity.x += blade_recoil
 	var fall_speed := velocity.y
 	move_and_slide()
+	var horizontal_travel := absf(get_position_delta().x)
+	if crouching and is_on_floor() and attack_left <= 0.0 and hurt_left <= 0.0 and horizontal_travel > 0.01:
+		crouch_walk_distance += horizontal_travel
+	else:
+		crouch_walk_distance = 0.0
 	if sprint_start_left > 0.0 and (not is_on_floor() or velocity.x * facing <= 18.0):
 		sprint_start_left = 0.0
 	at_climb_top = prop_climbing and global_position.y <= climb_prop.climb_limit(-1.0) + 0.01
@@ -291,6 +299,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _move_roll(delta: float) -> void:
+	crouch_walk_distance = 0.0
 	sprinting = false
 	sprint_start_left = 0.0
 	gliding = false
@@ -399,6 +408,7 @@ func _update_crouch(requested: bool, force_stand: bool = false) -> void:
 	shape.size.y = height
 	collider.position.y = -height / 2.0
 	crouching = requested
+	crouch_walk_distance = 0.0
 	if not requested and not force_stand:
 		rise_left = 0.08
 
@@ -669,8 +679,12 @@ func _draw_hunter() -> void:
 		else:
 			frame = 3
 	elif crouching:
-		action = "crouch"
-		frame = 0 if crouch_time < 0.08 else (2 if absf(velocity.x) > 12 else 1)
+		frame = _crouch_walk_frame()
+		if frame >= 0:
+			action = "crouch_walk"
+		else:
+			action = "crouch"
+			frame = 0 if crouch_time < 0.08 else 1
 	elif rise_left > 0:
 		action = "crouch"
 		frame = 3
@@ -690,8 +704,16 @@ func _draw_hunter() -> void:
 			action = "walk"
 			frame = HunterAnimation.FRAME_COUNT - 1 - frame
 		HunterAnimation.draw_frame(self, action, frame, facing)
+	elif action == "crouch_walk":
+		WeaponArt.draw_held_motion(self, weapon, action, frame, facing)
 	else:
 		HunterSprites.draw_motion(self, weapon, action, frame, facing)
+
+
+func _crouch_walk_frame() -> int:
+	if crouch_walk_distance <= 0.0:
+		return -1
+	return int(crouch_walk_distance / CROUCH_WALK_FRAME_DISTANCE) % HunterAnimation.FRAME_COUNT
 
 
 func _draw_door_action(weapon: String) -> void:

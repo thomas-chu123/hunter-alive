@@ -18,6 +18,7 @@ func run() -> void:
 	hunter = Hunter.new()
 	root.add_child(hunter)
 	await check_sprint()
+	await check_crouch_walk()
 	await check_roll()
 	await check_jumps()
 	print("Hunter movement: %d failures" % failures)
@@ -72,6 +73,48 @@ func check_sprint() -> void:
 		"solid wall stops the launch and its burst")
 	Input.action_release("hunt_right")
 	key(KEY_X, false)
+
+
+func check_crouch_walk() -> void:
+	var starting_weapon := hunter.selected_weapon()
+	hunter.unlocked_weapons.append_array(["sluice_spear", "unarmed"])
+	for direction in [1.0, -1.0]:
+		await reset_at(0.0)
+		hunter.select_weapon("sluice_spear" if direction > 0.0 else "unarmed")
+		var action := "hunt_right" if direction > 0.0 else "hunt_left"
+		Input.action_press("hunt_crouch")
+		await frames(8)
+		check(hunter.crouching and hunter._crouch_walk_frame() == -1, "stationary crouch has no stride")
+		Input.action_press(action)
+		var poses := {}
+		var wrapped := false
+		var previous := -1
+		for tick in range(36):
+			await frames(1)
+			var pose := hunter._crouch_walk_frame()
+			if pose >= 0:
+				poses[pose] = true
+				wrapped = wrapped or (previous == 3 and pose == 0)
+			previous = pose
+		check(hunter.facing == direction and is_equal_approx(hunter.velocity.x, direction * Hunter.CROUCH_SPEED),
+			"crouch walking preserves speed and faces the movement direction (%+.0f)" % direction)
+		check(poses.size() == 4 and wrapped, "crouch walking loops all four poses (%+.0f)" % direction)
+		Input.action_release(action)
+		await frames(6)
+		check(hunter.crouching and hunter._crouch_walk_frame() == -1, "releasing direction returns to stationary crouch")
+		Input.action_release("hunt_crouch")
+		await frames(2)
+		check(not hunter.crouching and hunter.rise_left > 0.0, "releasing crouch plays the stand-up transition")
+
+	await reset_at(325.0)
+	Input.action_press("hunt_crouch")
+	Input.action_press("hunt_right")
+	await frames(20)
+	check(hunter.crouching and hunter.is_on_wall() and hunter._crouch_walk_frame() == -1,
+		"holding direction against a wall does not cycle the crouch walk")
+	Input.action_release("hunt_right")
+	Input.action_release("hunt_crouch")
+	hunter.select_weapon(starting_weapon)
 
 
 func check_roll() -> void:

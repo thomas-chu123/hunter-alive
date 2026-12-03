@@ -5,6 +5,7 @@ const FRAMES := {
 	"walk": preload("res://assets/characters/hunter/_source/walk.png"),
 	"run": preload("res://assets/characters/hunter/_source/run.png"),
 	"crouch": preload("res://assets/characters/hunter/_source/crouch.png"),
+	"crouch_walk": preload("res://assets/characters/hunter/_source/crouch_walk.png"),
 	"jump": preload("res://assets/characters/hunter/_source/jump.png"),
 	"land": preload("res://assets/characters/hunter/_source/land.png"),
 	"knife_attack": preload("res://assets/characters/hunter/_source/knife_attack.png"),

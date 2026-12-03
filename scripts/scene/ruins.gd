@@ -1042,6 +1042,8 @@ func _exit_unlocked() -> bool:
 			return lantern_found
 		Campaign.Region.COURT:
 			return keeper_felled
+		Campaign.Region.VOLCANO:
+			return landscape.portal_open
 	return false
 
 
@@ -1064,6 +1066,8 @@ func _use_exit() -> void:
 					end_prompt.text = "E　返回開始頁面（進度未能保存）"
 			else:
 				_notice("主祭壇被封印者封鎖。", 3.0)
+		Campaign.Region.VOLCANO:
+			_queue_region(Campaign.Region.COURT)
 
 
 func _near_legacy_exit() -> bool:
@@ -1182,6 +1186,8 @@ func _sync_region_gate() -> void:
 				gate.get_node("Collision").set_deferred("disabled", lantern_found)
 		Campaign.Region.COURT:
 			landscape.portal_open = keeper_felled
+		Campaign.Region.VOLCANO:
+			landscape.portal_open = true
 
 
 func _queue_region(destination: int) -> void:
@@ -2063,17 +2069,24 @@ func _monster_hint() -> String:
 
 
 func _update_region_hud() -> void:
-	if region == Campaign.Region.CORRIDOR:
-		objective_label.text = Campaign.NAMES[region] + "\n" + (
-			"穿過暗水道，往東走到排水出口。" if lantern_found else "擊倒石蟹，或在牠舉起提燈時射落提燈。")
-	else:
-		objective_label.text = Campaign.NAMES[region] + "\n" + (
-			"調查東側主祭壇。" if keeper_felled else "避開雙段橫掃，蓄力時擊破護印。")
+	var objective: String
+	var exit_prompt: String
+	match region:
+		Campaign.Region.CORRIDOR:
+			objective = "穿過暗水道，往東走到排水出口。" if lantern_found else "擊倒石蟹，或在牠舉起提燈時射落提燈。"
+			exit_prompt = "E　查看排水出口"
+		Campaign.Region.COURT:
+			objective = "調查東側主祭壇。" if keeper_felled else "避開雙段橫掃，蓄力時擊破護印。"
+			exit_prompt = "E　調查主祭壇"
+		Campaign.Region.VOLCANO:
+			objective = "穿過火山熔爐，從東側拱門前往埋碑內庭。"
+			exit_prompt = "E　前往埋碑內庭"
+	objective_label.text = Campaign.NAMES[region] + "\n" + objective
 	prompt_label.text = ""
 	if _near_prop(landscape.campfires):
 		prompt_label.text = "E　打開營火選單"
 	elif _near_legacy_exit():
-		prompt_label.text = "E　查看排水出口" if region == Campaign.Region.CORRIDOR else "E　調查主祭壇"
+		prompt_label.text = exit_prompt
 	elif (_near_cache() and not landscape.cache_open) or not _near_treasure().is_empty():
 		prompt_label.text = "E　打開石匣"
 

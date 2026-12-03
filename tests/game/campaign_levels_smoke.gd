@@ -160,11 +160,36 @@ func run() -> void:
 		quit(1)
 		return
 
-	# The court altar can still be reached from an existing court checkpoint.
-	checkpoint["region"] = Campaign.Region.COURT
-	if not check(Save.write(checkpoint) == OK, "write an existing court checkpoint"):
+	level = current_scene as Level
+	if not check(level.landscape.portals.size() == 1 and level.landscape.portal_open,
+			"the caldera arch is open"):
 		quit(1)
 		return
+	level.hunter.global_position = level.landscape.portals[0].global_position + Vector2(34, -4)
+	level.hunter.velocity = Vector2.ZERO
+	for frame in range(12):
+		await physics_frame
+	level._update_hud()
+	check(level.hunter.is_on_floor() and level._near_legacy_exit()
+		and level.prompt_label.text == "E　前往埋碑內庭", "standing by the caldera arch shows the destination")
+	key = InputEventKey.new()
+	key.physical_keycode = KEY_E
+	key.pressed = true
+	Input.parse_input_event(key)
+	await physics_frame
+	await physics_frame
+	key = key.duplicate() as InputEventKey
+	key.pressed = false
+	Input.parse_input_event(key)
+	if not await wait_for_region(Campaign.Region.COURT):
+		quit(1)
+		return
+	level = current_scene as Level
+	check(level.materials == 17 and level.lantern_found and level.hunter.is_physics_processing(),
+		"the hunter arrives in the playable court with caldera progress")
+	checkpoint = Save.read().get("state", {})
+	check(checkpoint.get("region") == Campaign.Region.COURT and checkpoint.get("stage") == 0,
+		"the caldera exit saves the court entrance")
 	change_scene_to_file(Campaign.TITLE_SCENE)
 	await scene_changed
 	current_scene._continue()
