@@ -14,7 +14,7 @@
     "region": "flooded_corridor",
     "progress_flag": "lantern_found",
     "gate_offset": -50,
-    "notice": "提燈落在地上。靠近拾取，用它打開暗水道。",
+    "notice": "MONSTER_LANTERN_DROPPED",
     "notice_seconds": 4,
     "icon_texture": "res://assets/monster/lantern_crab/idle.png",
     "icon_region": [
@@ -60,7 +60,7 @@
         "offset": 19,
         "chance": 1
       },
-      "defeat_notice": "樹靈倒下了。回到神殿入口，借蜥翼滑過斷橋。",
+      "defeat_notice": "MONSTER_TREANT_DEFEATED",
       "disarm": [
         {
           "item": "blade",
@@ -68,7 +68,7 @@
           "policy": "guardian_blade"
         }
       ],
-      "disarm_notice": "%s掉在地上了。"
+      "disarm_notice": "MONSTER_TREANT_DISARMED"
     },
     "bell_moth": {
       "defeat": [
@@ -98,8 +98,8 @@
     "seal_keeper": {
       "defeat_flag": "keeper_felled",
       "materials": null,
-      "defeat_notice": "封印者倒下了。往東調查主祭壇。",
-      "disarm_notice": "護印已破，趁硬直反擊。"
+      "defeat_notice": "MONSTER_KEEPER_DEFEATED",
+      "disarm_notice": "MONSTER_KEEPER_DISARMED"
     },
     "shale_beetle": {
       "defeat": [

@@ -84,10 +84,10 @@ func run() -> void:
 			level.hunter.position.x = 2561.0
 			check(level._monster_hint().is_empty(), "erasing the old treant tile removes its hint trigger")
 			level.hunter.position.x = 2581.0
-			check(level._monster_hint() == Bestiary.creatures.treant.encounter_hint.text,
+			check(level._monster_hint() == tr(Bestiary.creatures.treant.encounter_hint.text),
 				"moving the treant tile moves its hint trigger")
 			level.hunter.position.x = 2340.0
-			check(level._monster_hint() == Bestiary.creatures.bell_moth.encounter_hint.text,
+			check(level._monster_hint() == tr(Bestiary.creatures.bell_moth.encounter_hint.text),
 				"the moved bell moth tile has its original encounter hint")
 			level.owned_equipment.append("scaleveil_hood")
 			check(level._monster_hint().is_empty(), "the bell moth hint respects the acquired equipment")

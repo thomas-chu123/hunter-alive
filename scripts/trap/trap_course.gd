@@ -2,21 +2,21 @@ extends Node2D
 
 const Campaign := preload("res://scripts/game/campaign.gd")
 const Hunter := preload("res://scripts/character/ruin_hunter.gd")
-const SIGN_FONT := preload("res://assets/npc/noto_sans_tc.ttf")
+const SIGN_FONT := preload("res://assets/ui/fonts/game_font.tres")
 const TRAP_SIGNS := {
-	Vector2(240, 242): "下降針刺",
-	Vector2(560, 242): "左牆尖刺",
-	Vector2(820, 242): "右牆尖刺",
-	Vector2(1060, 242): "擺錘",
-	Vector2(1300, 332): "熔岩",
-	Vector2(1520, 242): "火球",
-	Vector2(1940, 242): "爆裂火球",
-	Vector2(2140, 242): "毒霧",
-	Vector2(2500, 242): "滾石",
-	Vector2(2940, 333): "固定門 Ａ",
-	Vector2(3260, 333): "落點 Ｂ",
-	Vector2(3520, 333): "隨機門",
-	Vector2(3820, 364): "電擊",
+	Vector2(240, 242): "TRAP_FALLING_SPIKES",
+	Vector2(560, 242): "TRAP_LEFT_SPIKES",
+	Vector2(820, 242): "TRAP_RIGHT_SPIKES",
+	Vector2(1060, 242): "TRAP_PENDULUM",
+	Vector2(1300, 332): "TRAP_LAVA",
+	Vector2(1520, 242): "TRAP_FIREBALL",
+	Vector2(1940, 242): "TRAP_EXPLODING_FIREBALL",
+	Vector2(2140, 242): "TRAP_POISON_MIST",
+	Vector2(2500, 242): "TRAP_BOULDER",
+	Vector2(2940, 333): "TRAP_FIXED_GATE",
+	Vector2(3260, 333): "TRAP_LANDING_B",
+	Vector2(3520, 333): "TRAP_RANDOM_GATE",
+	Vector2(3820, 364): "TRAP_ELECTRIC_SHOCK",
 }
 const START := Vector2(70, 439)
 
@@ -56,7 +56,7 @@ func _update_health() -> void:
 func _draw() -> void:
 	const FONT_SIZE := 17
 	for anchor: Vector2 in TRAP_SIGNS:
-		var title: String = TRAP_SIGNS[anchor]
+		var title := tr(TRAP_SIGNS[anchor])
 		var width := SIGN_FONT.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
 		var left := anchor.x - width / 2.0
 		var plate := Rect2(left - 10, anchor.y - 21, width + 20, 29)

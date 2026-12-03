@@ -8,7 +8,7 @@ const HEIGHT := 76.0
 const REACH := 58.0
 const DoorSight := preload("res://assets/environment/common/props/doors/door_sight.gd")
 
-@export var door_name := "門"
+@export var door_name := "DOOR_GENERIC"
 @export var scene_exit := false
 @export_enum("左開:-1", "右開:1") var opening_side: int = 1
 @export var travel_time := 0.42

@@ -3,6 +3,7 @@ extends Control
 const CampSave := preload("res://scripts/game/camp_save.gd")
 const Campaign := preload("res://scripts/game/campaign.gd")
 const Preferences := preload("res://scripts/game/game_preferences.gd")
+const Translations := preload("res://scripts/game/game_translations.gd")
 const Music := preload("res://scripts/music/game_music.gd")
 const GOLD := Color("#f3d8a3")
 const TEXT := Color("#e4eadc")
@@ -12,6 +13,7 @@ var settings: VBoxContainer
 var new_game: Button
 var continue_game: Button
 var settings_button: Button
+var language: OptionButton
 var volume: HSlider
 var fullscreen: CheckButton
 var notice: Label
@@ -55,23 +57,23 @@ func _ready() -> void:
 	rows.custom_minimum_size.x = 294
 	rows.add_theme_constant_override("separation", 12)
 	panel.add_child(rows)
-	rows.add_child(_label("遠古獵人", 40, GOLD))
-	rows.add_child(_label("崩塌神殿", 23, TEXT))
+	rows.add_child(_label("TITLE_GAME", 40, GOLD))
+	rows.add_child(_label("REGION_TEMPLE", 23, TEXT))
 
 	buttons = VBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 8)
 	rows.add_child(buttons)
-	new_game = _button(buttons, "新遊戲", _request_new)
-	continue_game = _button(buttons, "繼續", _continue)
-	_button(buttons, "陷阱試煉", _open_trap_course)
-	settings_button = _button(buttons, "設定", _open_settings)
-	_button(buttons, "離開", get_tree().quit)
+	new_game = _button(buttons, "TITLE_NEW_GAME", _request_new)
+	continue_game = _button(buttons, "TITLE_CONTINUE", _continue)
+	_button(buttons, "TRAP_COURSE", _open_trap_course)
+	settings_button = _button(buttons, "TITLE_SETTINGS", _open_settings)
+	_button(buttons, "TITLE_QUIT", get_tree().quit)
 	continue_game.disabled = CampSave.read().is_empty()
 
 	settings = VBoxContainer.new()
 	settings.add_theme_constant_override("separation", 10)
 	rows.add_child(settings)
-	settings.add_child(_label("主音量", 17, TEXT))
+	settings.add_child(_label("SETTINGS_MASTER_VOLUME", 17, TEXT))
 	volume = HSlider.new()
 	volume.min_value = 0
 	volume.max_value = 100
@@ -79,19 +81,20 @@ func _ready() -> void:
 	volume.custom_minimum_size.y = 28
 	settings.add_child(volume)
 	fullscreen = CheckButton.new()
-	fullscreen.text = "全螢幕"
+	fullscreen.text = "SETTINGS_FULLSCREEN"
 	settings.add_child(fullscreen)
-	_button(settings, "返回", _close_settings)
+	_add_language_option()
+	_button(settings, "UI_BACK", _close_settings)
 	settings.hide()
 
 	notice = _label("", 16, GOLD)
 	notice.hide()
 	rows.add_child(notice)
 	confirmation = ConfirmationDialog.new()
-	confirmation.title = "開始新遊戲"
-	confirmation.dialog_text = "要覆蓋目前的營火存檔嗎？"
-	confirmation.ok_button_text = "覆蓋並開始"
-	confirmation.cancel_button_text = "取消"
+	confirmation.title = "TITLE_CONFIRM_NEW"
+	confirmation.dialog_text = "TITLE_OVERWRITE_SAVE"
+	confirmation.ok_button_text = "TITLE_OVERWRITE_START"
+	confirmation.cancel_button_text = "UI_CANCEL"
 	add_child(confirmation)
 	confirmation.confirmed.connect(_new_game)
 
@@ -99,6 +102,39 @@ func _ready() -> void:
 	volume.value_changed.connect(_apply_settings.unbind(1))
 	fullscreen.toggled.connect(_apply_settings.unbind(1))
 	new_game.grab_focus()
+
+
+func _add_language_option() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	settings.add_child(row)
+	var caption := _label("TITLE_LANGUAGE", 19, TEXT)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(caption)
+
+	language = OptionButton.new()
+	language.name = "Language"
+	language.custom_minimum_size.y = 44
+	language.add_theme_font_size_override("font_size", 19)
+	language.tooltip_text = "TITLE_LANGUAGE"
+	row.add_child(language)
+	for locale: String in Translations.CATALOGS:
+		language.add_item("LANGUAGE_" + locale.to_upper())
+		language.set_item_metadata(language.item_count - 1, locale)
+		if locale == TranslationServer.get_locale():
+			language.select(language.item_count - 1)
+	language.item_selected.connect(_select_language)
+
+
+func _select_language(index: int) -> void:
+	var locale: String = language.get_item_metadata(index)
+	if Preferences.write_language(locale) != OK:
+		var current := Translations.CATALOGS.keys().find(TranslationServer.get_locale())
+		language.select(current)
+		_show_notice("SETTINGS_SAVE_FAILED")
+		return
+	TranslationServer.set_locale(locale)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -117,7 +153,7 @@ func _request_new() -> void:
 func _new_game() -> void:
 	var state := {"region": Campaign.Region.TEMPLE, "stage": Campaign.INTRO_STAGE}
 	if CampSave.write(state) != OK:
-		_show_notice("無法建立營火存檔。")
+		_show_notice("TITLE_CREATE_SAVE_FAILED")
 		return
 	_start_run(state)
 
@@ -126,7 +162,7 @@ func _continue() -> void:
 	var checkpoint := CampSave.read()
 	if checkpoint.is_empty():
 		continue_game.disabled = true
-		_show_notice("找不到可讀取的營火存檔。")
+		_show_notice("TITLE_SAVE_NOT_FOUND")
 		new_game.grab_focus()
 		return
 	_start_run(checkpoint.state)
@@ -136,7 +172,7 @@ func _start_run(state: Dictionary) -> void:
 	get_tree().set_meta(CampSave.RESTORE_META, state)
 	if get_tree().change_scene_to_file(Campaign.scene_path(state)) != OK:
 		get_tree().remove_meta(CampSave.RESTORE_META)
-		_show_notice("無法進入存檔中的區域。")
+		_show_notice("TITLE_LOAD_AREA_FAILED")
 
 
 func _open_settings() -> void:
@@ -165,7 +201,7 @@ func _load_settings() -> void:
 func _apply_settings() -> void:
 	Preferences.apply(get_window(), volume.value, fullscreen.button_pressed)
 	if Preferences.write(volume.value, fullscreen.button_pressed) != OK:
-		_show_notice("無法儲存設定。")
+		_show_notice("SETTINGS_SAVE_FAILED")
 
 
 func _show_notice(message: String) -> void:

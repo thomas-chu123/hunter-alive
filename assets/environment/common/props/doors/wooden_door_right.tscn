@@ -14,7 +14,7 @@ region = Rect2(0, 0, 16, 88)
 filter_clip = true
 
 [node name="WoodenDoorRight" unique_id=1016648176 instance=ExtResource("door")]
-door_name = "木門"
+door_name = "DOOR_WOODEN"
 travel_time = 0.38
 
 [node name="Leaf" parent="." index="0"]

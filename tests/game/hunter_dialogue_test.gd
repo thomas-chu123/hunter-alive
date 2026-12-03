@@ -52,7 +52,7 @@ func check_dialogue(ruins: Ruins, cue: String, expected_lines: int) -> void:
 	var line_count := 0
 	while line != null and line_count < expected_lines:
 		check(balloon.dialogue_line != null and balloon.dialogue_line.id == line.id
-			and line.character == "獵人" and not line.text.is_empty() and line.responses.is_empty(),
+			and tr(line.character, &"dialogue") == "獵人" and not line.text.is_empty() and line.responses.is_empty(),
 			"%s shows hunter thought %d" % [cue, line_count + 1])
 		line_count += 1
 		var next_id := line.next_id

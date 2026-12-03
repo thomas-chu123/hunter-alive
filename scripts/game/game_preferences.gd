@@ -20,7 +20,17 @@ static func apply(window: Window, volume: float, fullscreen: bool) -> void:
 
 
 static func write(volume: float, fullscreen: bool) -> Error:
-	var file := ConfigFile.new()
+	var file := read()
 	file.set_value("audio", "volume", volume)
 	file.set_value("display", "fullscreen", fullscreen)
+	return file.save(PATH)
+
+
+static func read_language(default_locale: String) -> String:
+	return str(read().get_value("language", "locale", default_locale))
+
+
+static func write_language(locale: String) -> Error:
+	var file := read()
+	file.set_value("language", "locale", locale)
 	return file.save(PATH)

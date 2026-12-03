@@ -22,7 +22,7 @@ func run() -> void:
 	await scene_changed
 	var trial_button: Button
 	for button in current_scene.buttons.get_children():
-		if button.text == "陷阱試煉":
+		if button is Button and button.text == "TRAP_COURSE":
 			trial_button = button
 			break
 	check(is_instance_valid(trial_button), "title exposes the trap course")

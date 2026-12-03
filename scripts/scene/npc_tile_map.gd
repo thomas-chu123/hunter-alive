@@ -2,7 +2,7 @@
 extends TileMapLayer
 
 const TALK_RADIUS := 48.0
-const NAME_FONT := preload("res://assets/npc/noto_sans_tc.ttf")
+const NAME_FONT := preload("res://assets/ui/fonts/game_font.tres")
 # The NPC layer renders at 0.25 scale, so these produce 14 px text
 # with a 4 px outline and a 3 px gap in world coordinates.
 const NAME_FONT_SIZE := 56
@@ -29,15 +29,30 @@ func _draw() -> void:
 		var tile := get_cell_tile_data(cell)
 		if tile == null:
 			continue
-		var display_name: String = tile.get_custom_data("npc_name")
-		var npc_name := display_name.get_slice("｜", 0)
-		if npc_name.is_empty():
+		var cue: String = tile.get_custom_data("dialogue_cue")
+		if cue.is_empty():
 			continue
+		var npc_name := nameplate_name(tile)
 		var width := name_font.get_string_size(npc_name, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_FONT_SIZE).x
 		var at := map_to_local(cell) + Vector2(-width / 2.0, _nameplate_baseline(tile))
 		draw_string_outline(name_font, at, npc_name, HORIZONTAL_ALIGNMENT_LEFT, -1,
 			NAME_FONT_SIZE, NAME_OUTLINE_SIZE, Color("#241a14"))
 		draw_string(name_font, at, npc_name, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_FONT_SIZE, Color("#fff1cd"))
+
+
+func display_name(tile: TileData) -> String:
+	return tr("NPC_DISPLAY_" + str(tile.get_custom_data("dialogue_cue")).to_upper())
+
+
+func nameplate_name(tile: TileData) -> String:
+	if Engine.is_editor_hint():
+		return str(tile.get_custom_data("npc_name")).get_slice("｜", 0)
+	return tr("NPC_NAME_" + str(tile.get_custom_data("dialogue_cue")).to_upper(), &"dialogue")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		queue_redraw()
 
 
 func _nameplate_baseline(tile: TileData) -> float:

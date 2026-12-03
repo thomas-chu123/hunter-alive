@@ -62,32 +62,32 @@
       {
         "tier": 1,
         "tile_source_id": 0,
-        "name": "預設",
+        "name": "TIER_DEFAULT",
         "outline": null
       },
       {
         "tier": 2,
         "tile_source_id": 1,
-        "name": "鐵",
+        "name": "RANK_IRON",
         "outline": "#81909C"
       },
       {
         "tier": 3,
         "tile_source_id": 2,
-        "name": "銅",
+        "name": "RANK_COPPER",
         "outline": "#BF7746"
       },
       {
         "tier": 4,
         "tile_source_id": 3,
-        "name": "銀",
+        "name": "RANK_SILVER",
         "outline": "#DCE6EF"
       },
       {
         "tier": 5,
         "tile_source_id": 4,
         "additional_tile_source_ids": [5],
-        "name": "金",
+        "name": "RANK_GOLD",
         "outline": "#FFD45A"
       }
     ]

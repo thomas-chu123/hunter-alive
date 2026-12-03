@@ -13,7 +13,11 @@ static func _entry(id: String) -> Dictionary:
 
 static func item(id: String) -> Array:
 	var entry := _entry(id)
-	return [] if entry.is_empty() else [entry.name, entry.get("slot", "武器"), entry.description]
+	return [] if entry.is_empty() else [
+		TranslationServer.translate(entry.name),
+		entry.get("slot", "武器"),
+		TranslationServer.translate(entry.description),
+	]
 
 
 static func icon(id: String) -> Texture2D:

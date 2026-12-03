@@ -14,7 +14,7 @@ region = Rect2(64, 264, 48, 76)
 filter_clip = true
 
 [node name="SceneExitDoorRight" instance=ExtResource("door") groups=["portal"]]
-door_name = "場景變更門"
+door_name = "DOOR_SCENE_EXIT"
 travel_time = 0.55
 scene_exit = true
 

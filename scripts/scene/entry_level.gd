@@ -31,10 +31,10 @@ func _checkpoint_state() -> Dictionary:
 
 func _update_hud() -> void:
 	super()
-	objective_label.text = "森林入口\n沿小徑向東，穿過木橋並尋找森林出口。"
+	objective_label.text = tr("ENTRY_OBJECTIVE")
 	var door := _find_door()
 	if door != null and door.scene_exit and _near_npc(door) == null:
-		prompt_label.text = "E　前往崩塌神殿"
+		prompt_label.text = tr("ENTRY_EXIT")
 
 
 func _camp_start() -> Vector2:

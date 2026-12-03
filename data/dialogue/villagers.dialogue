@@ -1,81 +1,81 @@
 ~ martha
-瑪莎: 我留了一副手套給走遠路的人。石道濕滑，握緊你的刀。
-- 收下護手
+NPC_NAME_MARTHA: DIALOGUE_MARTHA_1 [ID:DIALOGUE_MARTHA_1]
+- DIALOGUE_MARTHA_2 [ID:DIALOGUE_MARTHA_2]
 	do npc_claim_gift()
-	瑪莎: {{ npc_feedback }}
-- 道別
+	NPC_NAME_MARTHA: {{ npc_feedback }}
+- DIALOGUE_MARTHA_3 [ID:DIALOGUE_MARTHA_3]
 => END
 
 ~ bruno
-布魯諾: 把工坊素材帶來，我可以改造武器。魂幣也能用來強化裝備或提升你的能力。
-- 打開工坊
+NPC_NAME_BRUNO: DIALOGUE_BRUNO_1 [ID:DIALOGUE_BRUNO_1]
+- DIALOGUE_BRUNO_2 [ID:DIALOGUE_BRUNO_2]
 	do npc_request_service("bruno")
-- 道別
+- DIALOGUE_BRUNO_3 [ID:DIALOGUE_BRUNO_3]
 => END
 
 ~ finn
-芬恩: 我有適合你目前等級的裝備，也收購你用不到的裝備。你有 {{ soul_balance }} 枚魂幣。
-- 查看商品與出售裝備
+NPC_NAME_FINN: DIALOGUE_FINN_1 {{ soul_balance }} [ID:DIALOGUE_FINN_1]
+- DIALOGUE_FINN_2 [ID:DIALOGUE_FINN_2]
 	do npc_request_service("finn")
-- 道別
+- DIALOGUE_FINN_3 [ID:DIALOGUE_FINN_3]
 => END
 
 ~ eve
-伊芙: 葉背發銀的草只能外敷。要是傷口太深，就找莉亞。
+NPC_NAME_EVE: DIALOGUE_EVE_1 [ID:DIALOGUE_EVE_1]
 => END
 
 ~ ron
-羅恩: 我剛閉眼是在聽腳步。再往東就是狩獵區，石道裡有會滾的巨石。
+NPC_NAME_RON: DIALOGUE_RON_1 [ID:DIALOGUE_RON_1]
 => END
 
 ~ otto
-奧托: 你聽見滴水聲了嗎？岩縫裡發光的東西，有時只是水珠。
+NPC_NAME_OTTO: DIALOGUE_OTTO_1 [ID:DIALOGUE_OTTO_1]
 => END
 
 ~ lia
-莉亞: 坐一下，讓我看看你的傷口。
-- 包紮傷口（{{ npc_heal_cost() }} 枚魂幣）
+NPC_NAME_LIA: DIALOGUE_LIA_1 [ID:DIALOGUE_LIA_1]
+- DIALOGUE_LIA_2 {{ npc_heal_cost() }} [ID:DIALOGUE_LIA_2]
 	do npc_heal()
-	莉亞: {{ npc_feedback }}
-- 道別
+	NPC_NAME_LIA: {{ npc_feedback }}
+- DIALOGUE_LIA_3 [ID:DIALOGUE_LIA_3]
 => END
 
 ~ ed
-艾德: 我在整理從神殿帶回來的書。如果皮普把信交給你，請放在我這裡。
-- 交付皮普的信
+NPC_NAME_ED: DIALOGUE_ED_1 [ID:DIALOGUE_ED_1]
+- DIALOGUE_ED_2 [ID:DIALOGUE_ED_2]
 	do npc_deliver_letter()
-	艾德: {{ npc_feedback }}
-- 道別
+	NPC_NAME_ED: {{ npc_feedback }}
+- DIALOGUE_ED_3 [ID:DIALOGUE_ED_3]
 => END
 
 ~ nora
-諾菈: 聽見碎石落地就先停步。比起盯著腳下，我更習慣聽頭頂的動靜。
+NPC_NAME_NORA: DIALOGUE_NORA_1 [ID:DIALOGUE_NORA_1]
 => END
 
 ~ pip
-皮普: 你能替我把這封信帶給艾德嗎？他就在東邊，拿著一本厚書。
-- 接下送信委託
+NPC_NAME_PIP: DIALOGUE_PIP_1 [ID:DIALOGUE_PIP_1]
+- DIALOGUE_PIP_2 [ID:DIALOGUE_PIP_2]
 	do npc_accept_letter()
-	皮普: {{ npc_feedback }}
-- 道別
+	NPC_NAME_PIP: {{ npc_feedback }}
+- DIALOGUE_PIP_3 [ID:DIALOGUE_PIP_3]
 => END
 
 ~ bella
-蓓拉: 敲起來是空心聲，麵包才烤透。你下次來就能吃到剛出爐的。
+NPC_NAME_BELLA: DIALOGUE_BELLA_1 [ID:DIALOGUE_BELLA_1]
 => END
 
 ~ sean
-席恩: 這張網昨天才補好，今天又破了。水道裡的石蟹可比漁夫有力氣。
+NPC_NAME_SEAN: DIALOGUE_SEAN_1 [ID:DIALOGUE_SEAN_1]
 => END
 
 ~ tara
-塔拉: 木板收邊之前要順著紋路看一遍。一塊歪板就能把整段棧橋帶歪。
+NPC_NAME_TARA: DIALOGUE_TARA_1 [ID:DIALOGUE_TARA_1]
 => END
 
 ~ luin
-露茵: 斗篷沾了泥可以洗。要是沿掀開的線頭用力拉，就得重新縫過。
+NPC_NAME_LUIN: DIALOGUE_LUIN_1 [ID:DIALOGUE_LUIN_1]
 => END
 
 ~ glen
-葛蘭: 馬對落石的聲音比人敏感。牠一停步，我就先抬頭。
+NPC_NAME_GLEN: DIALOGUE_GLEN_1 [ID:DIALOGUE_GLEN_1]
 => END

@@ -118,14 +118,13 @@ func run_checks() -> void:
 		cues[cue] = true
 		check(is_zero_approx(feet_offset), "%s sprite feet align with the interaction point" % cue)
 		var greeting := await Level.NPC_DIALOGUE.get_next_dialogue_line(cue, [ruins])
-		var display_name: String = tile.get_custom_data("npc_name")
-		var npc_name := display_name.get_slice("｜", 0)
+		var npc_name := layer.nameplate_name(tile)
 		var missing_glyph := false
 		for character in npc_name:
 			if not layer.name_font.has_char(character.unicode_at(0)):
 				missing_glyph = true
 				break
-		check(greeting != null and greeting.character == npc_name and not npc_name.is_empty()
+		check(greeting != null and tr(greeting.character, &"dialogue") == npc_name and not npc_name.is_empty()
 			and not greeting.text.is_empty() and not missing_glyph,
 			"%s has a renderable nameplate that matches its dialogue speaker" % cue)
 	check(cues.size() == 15 and atlas.get_tiles_count() == 15, "TileSet contains 15 unique NPCs")
@@ -187,7 +186,7 @@ func run_checks() -> void:
 	if is_instance_valid(balloon):
 		check(not balloon.balloon.get_children().any(func(child: Node) -> bool: return child is Button),
 			"NPC dialogue UI has no example banner")
-		check(balloon.dialogue_line != null and balloon.dialogue_line.character == "莉亞", "the balloon displays Lia’s conversation")
+		check(balloon.dialogue_line != null and balloon.character_label.text == "莉亞", "the balloon displays Lia’s conversation")
 		ruins._interact()
 		check(ruins.npc_balloon == balloon, "repeat interaction keeps the same balloon")
 		if balloon.dialogue_line != null and balloon.dialogue_line.responses.size() == 2:

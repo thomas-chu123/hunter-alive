@@ -76,7 +76,7 @@ func _physics_process(delta: float) -> void:
 			return
 		crack_time = 0.0
 		if hunter.position.distance_to(Vector2(2350, -180)) < 400:
-			_notice("裂板正在下沉！退回斷柱，或隨它落下。", 2.2)
+			_notice(tr("FOREST_SLAB_SINKING"), 2.2)
 	crack_time += delta
 	if crack_time >= float(vault.slab_delay_ms) / 1000.0:
 		_collapse()
@@ -99,18 +99,18 @@ func _at_release() -> bool:
 func _interact() -> void:
 	if _at_sluice():
 		_drain_river()
-		_notice("水閘升起，沿河床可走進樹根下的洞窟。閘頂的石匣需要蛛魂攀上。", 4)
+		_notice(tr("FOREST_SLUICE_RAISED"), 4)
 	elif _nest_guarding_chest():
-		_notice("石殼壓著匣蓋。等鼴獸落爪後，趁牠收勢時反擊。", 2)
+		_notice(tr("FOREST_MOLE_CHEST"), 2)
 	elif _at_release():
 		_open_passage()
-		_notice("石栓鬆開了。向西穿過石門，便能回到林間的升降石。", 3.5)
+		_notice(tr("FOREST_BOLT_RELEASED"), 3.5)
 	else:
 		var treasure := _near_treasure()
 		super()
 		if treasure == "cliff_boots" and obtained_equipment.has(treasure):
 			escape_time = 0
-			_notice("石匣底座下陷！向西拉開火盆旁的石栓，或落往下層。", 4)
+			_notice(tr("FOREST_CHEST_BASE_SINKING"), 4)
 
 
 func _use_exit() -> void:
@@ -120,22 +120,22 @@ func _use_exit() -> void:
 
 func _update_stage_hud() -> void:
 	super()
-	objective_label.text = "幽暗森林\n沿繩索與浮石攀上樹冠，尋找東側的石門。"
+	objective_label.text = tr("FOREST_OBJECTIVE")
 	var door := _find_door()
 	if door != null and door.scene_exit:
-		prompt_label.text = "E　前往淹沒的迴廊"
+		prompt_label.text = tr("FOREST_EXIT")
 	elif _at_sluice():
-		prompt_label.text = "E　轉動洩水輪"
+		prompt_label.text = tr("FOREST_TURN_SLUICE")
 	elif _nest_guarding_chest():
-		prompt_label.text = "鼴獸守著靴匣"
+		prompt_label.text = tr("FOREST_MOLE_GUARD")
 	elif _at_release():
-		prompt_label.text = "E　拉開火盆旁的石栓"
+		prompt_label.text = tr("FOREST_PULL_BOLT")
 	elif hunter.position.y < -140 and hunter.position.y > -250 and hunter.position.x > 2140:
-		prompt_label.text = "斷柱後的爪印消失在裂縫邊。"
+		prompt_label.text = tr("FOREST_CLAW_MARKS")
 	elif hunter.shallow_water:
-		prompt_label.text = "上岸可避毒霧。沿水面向東找洩水輪。"
+		prompt_label.text = tr("FOREST_AVOID_MIST")
 	elif hunter.position.y > 460 and hunter.position.x > 790 and hunter.position.x < 1290:
-		prompt_label.text = "滾石向東。把蜥蜴引進石道後跳開。"
+		prompt_label.text = tr("FOREST_LURE_LIZARD")
 
 
 func _draw() -> void:
@@ -232,9 +232,9 @@ func _update_nest() -> void:
 		mole.profile = mole.profile.duplicate()
 		mole.profile.speed *= float(vault.agitated_speed_percent) / 100.0
 		mole.modulate = Color("#e3bb91")
-		_notice("斷柱倒下，銅背鼴獸竄出！滾石的震動讓牠衝得更快。", 4)
+		_notice(tr("FOREST_BRONZE_MOLE"), 4)
 	else:
-		_notice("斷柱在動！鑿根鼴獸從石殼裡鑽了出來。", 3)
+		_notice(tr("FOREST_ROOT_MOLE"), 3)
 
 
 func _nest_guarding_chest() -> bool:

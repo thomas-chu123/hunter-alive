@@ -3,7 +3,7 @@
   "regions": [
 	{
 	  "id": "ruins",
-	  "name": "崩塌神殿",
+	  "name": "REGION_TEMPLE",
 	  "boss": {
 		"size": 1.9,
 		"level_bonus": 5,
@@ -12,7 +12,7 @@
 	},
 	{
 	  "id": "flooded_corridor",
-	  "name": "淹沒的迴廊",
+	  "name": "REGION_CORRIDOR",
 	  "boss": {
 		"size": 2.4,
 		"level_bonus": 7,
@@ -21,7 +21,7 @@
 	},
 	{
 	  "id": "buried_court",
-	  "name": "埋碑內庭",
+	  "name": "REGION_COURT",
 	  "boss": {
 		"size": 1.75,
 		"level_bonus": 9,
@@ -30,7 +30,7 @@
 	},
 	{
 	  "id": "volcanic_caldera",
-	  "name": "火山熔爐",
+	  "name": "REGION_VOLCANO",
 	  "boss": {
 		"size": 2.15,
 		"level_bonus": 11,

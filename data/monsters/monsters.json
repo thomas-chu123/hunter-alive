@@ -1,6 +1,6 @@
 {
   "spider": {
-    "name": "石縫巨蛛",
+    "name": "MONSTER_SPIDER_NAME",
     "health": 5,
     "motion": {
       "speed": 148.0,
@@ -14,7 +14,7 @@
     },
     "attack": {
       "kind": "fang",
-      "name": "毒牙突刺",
+      "name": "MONSTER_SPIDER_ATTACK_NAME",
       "mode": "melee",
       "element": "wood",
       "trigger_range": 74,
@@ -70,12 +70,12 @@
       }
     },
     "soul": {
-      "name": "蛛步",
-      "hint": "貼牆時按住方向與 Shift 攀爬。"
+      "name": "MONSTER_SPIDER_SOUL_NAME",
+      "hint": "MONSTER_SPIDER_SOUL_HINT"
     }
   },
   "lizard": {
-    "name": "滑翔蜥蜴",
+    "name": "MONSTER_LIZARD_NAME",
     "health": 6,
     "motion": {
       "speed": 126.0,
@@ -89,7 +89,7 @@
     },
     "attack": {
       "kind": "breath",
-      "name": "火息",
+      "name": "MONSTER_LIZARD_ATTACK_NAME",
       "mode": "bolt",
       "element": "fire",
       "trigger_range": 239,
@@ -134,15 +134,15 @@
       ]
     },
     "soul": {
-      "name": "蜥翼",
-      "hint": "跳起後按住 Shift 滑翔。"
+      "name": "MONSTER_LIZARD_SOUL_NAME",
+      "hint": "MONSTER_LIZARD_SOUL_HINT"
     }
   },
   "treant": {
-    "name": "埋根樹靈",
+    "name": "MONSTER_TREANT_NAME",
     "encounter_hint": {
       "from_offset": -280,
-      "text": "樹靈舉起木刃時，攻擊握刃處的亮點可以繳械"
+      "text": "MONSTER_TREANT_ENCOUNTER_HINT_TEXT"
     },
     "health": 20,
     "motion": {
@@ -157,7 +157,7 @@
     },
     "attack": {
       "kind": "blade",
-      "name": "木刃橫掃",
+      "name": "MONSTER_TREANT_ATTACK_NAME",
       "mode": "melee",
       "element": "wood",
       "trigger_range": 119,
@@ -227,11 +227,11 @@
     }
   },
   "bell_moth": {
-    "name": "石鐘蛾",
+    "name": "MONSTER_BELL_MOTH_NAME",
     "encounter_hint": {
       "radius": 175,
       "unless_owned": "scaleveil_hood",
-      "text": "石鐘蛾腹部發光時，向上攻擊可打斷落粉。"
+      "text": "MONSTER_BELL_MOTH_ENCOUNTER_HINT_TEXT"
     },
     "health": 6,
     "motion": {
@@ -255,7 +255,7 @@
     },
     "attack": {
       "kind": "pollen",
-      "name": "催眠鱗粉",
+      "name": "MONSTER_BELL_MOTH_ATTACK_NAME",
       "mode": "pollen",
       "element": "wood",
       "trigger_range": 150,
@@ -300,7 +300,7 @@
     }
   },
   "lantern_crab": {
-    "name": "提燈石蟹",
+    "name": "MONSTER_LANTERN_CRAB_NAME",
     "health": 9,
     "motion": {
       "speed": 84.0,
@@ -314,7 +314,7 @@
     },
     "attack": {
       "kind": "claw",
-      "name": "青銅螯斬",
+      "name": "MONSTER_LANTERN_CRAB_ATTACK_NAME",
       "mode": "melee",
       "element": "metal",
       "trigger_range": 132,
@@ -379,7 +379,7 @@
     }
   },
   "seal_keeper": {
-    "name": "古封守衛",
+    "name": "MONSTER_SEAL_KEEPER_NAME",
     "health": 26,
     "motion": {
       "speed": 103.0,
@@ -393,7 +393,7 @@
     },
     "attack": {
       "kind": "halberd",
-      "name": "雙段戰斧",
+      "name": "MONSTER_SEAL_KEEPER_ATTACK_NAME",
       "mode": "melee",
       "element": "metal",
       "trigger_range": 165,
@@ -474,7 +474,7 @@
     }
   },
   "shale_beetle": {
-    "name": "頁岩甲蟲",
+    "name": "MONSTER_SHALE_BEETLE_NAME",
     "health": 8,
     "motion": {
       "speed": 86.0,
@@ -488,7 +488,7 @@
     },
     "attack": {
       "kind": "roll",
-      "name": "岩顎夾咬",
+      "name": "MONSTER_SHALE_BEETLE_ATTACK_NAME",
       "mode": "melee",
       "element": "earth",
       "trigger_range": 68,
@@ -529,7 +529,7 @@
     }
   },
   "dust_hare": {
-    "name": "塵躍野兔",
+    "name": "MONSTER_DUST_HARE_NAME",
     "health": 4,
     "motion": {
       "speed": 165.0,
@@ -543,7 +543,7 @@
     },
     "attack": {
       "kind": "double",
-      "name": "雙段踢擊",
+      "name": "MONSTER_DUST_HARE_ATTACK_NAME",
       "mode": "melee",
       "element": "earth",
       "trigger_range": 78,
@@ -578,7 +578,7 @@
     }
   },
   "mirror_eel": {
-    "name": "鏡潭長鰻",
+    "name": "MONSTER_MIRROR_EEL_NAME",
     "health": 7,
     "motion": {
       "speed": 126.0,
@@ -592,7 +592,7 @@
     },
     "attack": {
       "kind": "leap",
-      "name": "水矢",
+      "name": "MONSTER_MIRROR_EEL_ATTACK_NAME",
       "mode": "bolt",
       "element": "water",
       "trigger_range": 245,
@@ -631,7 +631,7 @@
     }
   },
   "root_mole": {
-    "name": "鑿根鼴獸",
+    "name": "MONSTER_ROOT_MOLE_NAME",
     "health": 9,
     "motion": {
       "speed": 80.0,
@@ -645,7 +645,7 @@
     },
     "attack": {
       "kind": "burrow",
-      "name": "岩爪下劈",
+      "name": "MONSTER_ROOT_MOLE_ATTACK_NAME",
       "mode": "melee",
       "element": "earth",
       "trigger_range": 87,
@@ -682,7 +682,7 @@
     }
   },
   "reed_leech": {
-    "name": "蘆苔水蛭",
+    "name": "MONSTER_REED_LEECH_NAME",
     "health": 5,
     "motion": {
       "speed": 96.0,
@@ -696,7 +696,7 @@
     },
     "attack": {
       "kind": "latch",
-      "name": "吸盤咬附",
+      "name": "MONSTER_REED_LEECH_ATTACK_NAME",
       "mode": "melee",
       "element": "wood",
       "trigger_range": 66,
@@ -731,7 +731,7 @@
     }
   },
   "silt_ray": {
-    "name": "淤泥鰩",
+    "name": "MONSTER_SILT_RAY_NAME",
     "health": 7,
     "motion": {
       "speed": 79.0,
@@ -745,7 +745,7 @@
     },
     "attack": {
       "kind": "mud",
-      "name": "泥沼尾鞭",
+      "name": "MONSTER_SILT_RAY_ATTACK_NAME",
       "mode": "ground",
       "element": "earth",
       "trigger_range": 153.0,
@@ -781,7 +781,7 @@
     }
   },
   "sluice_snail": {
-    "name": "水閘岩螺",
+    "name": "MONSTER_SLUICE_SNAIL_NAME",
     "health": 10,
     "motion": {
       "speed": 57.0,
@@ -795,7 +795,7 @@
     },
     "attack": {
       "kind": "shell",
-      "name": "泥石彈",
+      "name": "MONSTER_SLUICE_SNAIL_ATTACK_NAME",
       "mode": "bolt",
       "element": "earth",
       "trigger_range": 250.0,
@@ -841,7 +841,7 @@
     }
   },
   "tide_salamander": {
-    "name": "潮汐蠑螈",
+    "name": "MONSTER_TIDE_SALAMANDER_NAME",
     "health": 8,
     "motion": {
       "speed": 112.0,
@@ -855,7 +855,7 @@
     },
     "attack": {
       "kind": "spray",
-      "name": "潮流噴射",
+      "name": "MONSTER_TIDE_SALAMANDER_ATTACK_NAME",
       "mode": "bolt",
       "element": "water",
       "trigger_range": 229.0,
@@ -898,7 +898,7 @@
     }
   },
   "thorn_archer": {
-    "name": "荊骨弓衛",
+    "name": "MONSTER_THORN_ARCHER_NAME",
     "health": 9,
     "motion": {
       "speed": 94.0,
@@ -912,7 +912,7 @@
     },
     "attack": {
       "kind": "arrow",
-      "name": "荊棘箭",
+      "name": "MONSTER_THORN_ARCHER_ATTACK_NAME",
       "mode": "bolt",
       "element": "wood",
       "trigger_range": 310.0,
@@ -973,7 +973,7 @@
     }
   },
   "shield_heron": {
-    "name": "陶盾長腳鳥",
+    "name": "MONSTER_SHIELD_HERON_NAME",
     "health": 10,
     "motion": {
       "speed": 110.0,
@@ -987,7 +987,7 @@
     },
     "attack": {
       "kind": "shield",
-      "name": "盾啄反擊",
+      "name": "MONSTER_SHIELD_HERON_ATTACK_NAME",
       "mode": "melee",
       "element": "metal",
       "trigger_range": 92,
@@ -1044,7 +1044,7 @@
     }
   },
   "key_jackal": {
-    "name": "逐鑰豺獸",
+    "name": "MONSTER_KEY_JACKAL_NAME",
     "health": 8,
     "motion": {
       "speed": 146.0,
@@ -1058,7 +1058,7 @@
     },
     "attack": {
       "kind": "double",
-      "name": "交錯爪擊",
+      "name": "MONSTER_KEY_JACKAL_ATTACK_NAME",
       "mode": "melee",
       "element": "metal",
       "trigger_range": 84,
@@ -1093,7 +1093,7 @@
     }
   },
   "ash_scribe": {
-    "name": "灰燼抄寫員",
+    "name": "MONSTER_ASH_SCRIBE_NAME",
     "health": 9,
     "motion": {
       "speed": 67.0,
@@ -1107,7 +1107,7 @@
     },
     "attack": {
       "kind": "rune",
-      "name": "腳下火印",
+      "name": "MONSTER_ASH_SCRIBE_ATTACK_NAME",
       "mode": "ground",
       "element": "fire",
       "trigger_range": 267.0,
@@ -1145,7 +1145,7 @@
     }
   },
   "shard_warden": {
-    "name": "碎岩守衛",
+    "name": "MONSTER_SHARD_WARDEN_NAME",
     "health": 13,
     "motion": {
       "speed": 83.0,
@@ -1159,7 +1159,7 @@
     },
     "attack": {
       "kind": "shards",
-      "name": "地刺震擊",
+      "name": "MONSTER_SHARD_WARDEN_ATTACK_NAME",
       "mode": "ground",
       "element": "earth",
       "trigger_range": 105,
@@ -1203,7 +1203,7 @@
     }
   },
   "copper_cicada": {
-    "name": "銅翼蟬",
+    "name": "MONSTER_COPPER_CICADA_NAME",
     "health": 7,
     "motion": {
       "speed": 110.0,
@@ -1217,7 +1217,7 @@
     },
     "attack": {
       "kind": "shock",
-      "name": "金屬共振",
+      "name": "MONSTER_COPPER_CICADA_ATTACK_NAME",
       "mode": "ground",
       "element": "metal",
       "trigger_range": 108,
@@ -1251,7 +1251,7 @@
     }
   },
   "burial_ram": {
-    "name": "埋碑岩羊",
+    "name": "MONSTER_BURIAL_RAM_NAME",
     "health": 12,
     "motion": {
       "speed": 102.0,
@@ -1265,7 +1265,7 @@
     },
     "attack": {
       "kind": "ram",
-      "name": "岩角甩擊",
+      "name": "MONSTER_BURIAL_RAM_ATTACK_NAME",
       "mode": "melee",
       "element": "earth",
       "trigger_range": 94,

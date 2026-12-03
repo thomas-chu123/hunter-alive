@@ -39,7 +39,7 @@ func run() -> void:
 	var doors: Array[Door] = []
 	for door: Door in get_nodes_in_group("interactive_door"):
 		doors.append(door)
-	check(doors.size() == 4 and doors.map(func(door: Door) -> String: return door.door_name).has("場景變更門"),
+	check(doors.size() == 4 and doors.map(func(door: Door) -> String: return door.door_name).has("DOOR_SCENE_EXIT"),
 		"The Props fixture paints four interactive door scenes from Props")
 	for door in doors:
 		if not door.scene_exit:

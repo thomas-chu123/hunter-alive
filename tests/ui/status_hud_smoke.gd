@@ -1,7 +1,7 @@
 extends SceneTree
 
 const Ruins := preload("res://scripts/scene/ruins.gd")
-const UI_FONT := preload("res://assets/npc/noto_sans_tc.ttf")
+const UI_FONT := preload("res://assets/ui/fonts/game_font.tres")
 
 var failed := false
 

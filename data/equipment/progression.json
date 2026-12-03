@@ -3,11 +3,11 @@
   "max_level": 10,
   "rank_names": [
     "",
-    "木",
-    "鐵",
-    "銅",
-    "銀",
-    "金"
+    "RANK_WOOD",
+    "RANK_IRON",
+    "RANK_COPPER",
+    "RANK_SILVER",
+    "RANK_GOLD"
   ],
   "rank_colors": [
     "#00000000",
