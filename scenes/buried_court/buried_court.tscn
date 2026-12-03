@@ -78,6 +78,8 @@ collision_enabled = false
 tile_map_data = PackedByteArray("AAAPABsAAAABAAAAAAAKABsAAAACAAAAAAAFABsAAAABAAEAAAA=")
 tile_set = ExtResource("npc_tileset")
 position = Vector2(0, -10)
+scale = Vector2(0.25, 0.25)
+texture_filter = 2
 collision_enabled = false
 script = ExtResource("npc_layer")
 

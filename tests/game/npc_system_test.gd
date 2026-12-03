@@ -69,6 +69,10 @@ func check_service_placements() -> void:
 		# Use the current route's stage-gate contract for these base maps.
 		level.stage = 1
 		root.add_child(level)
+		var layer := level.npc_layer
+		var first_center := layer.to_global(layer.map_to_local(Vector2i.ZERO))
+		var diagonal_center := layer.to_global(layer.map_to_local(Vector2i.ONE))
+		check(diagonal_center - first_center == Vector2(20, 20), area + " keeps a 20 px NPC grid in the scene")
 		var services := {}
 		for cell in level.npc_layer.get_used_cells():
 			var tile := level.npc_layer.get_cell_tile_data(cell)
@@ -102,6 +106,8 @@ func run_checks() -> void:
 	var atlas := layer.tile_set.get_source(0) as TileSetAtlasSource
 	var cues := {}
 	var sprite_sheet := atlas.texture.get_image()
+	check(atlas.texture_region_size == Vector2i(320, 320) and sprite_sheet.get_size() == Vector2i(1600, 2880),
+		"NPC TileSet uses a four-times-resolution animation atlas")
 	for index in atlas.get_tiles_count():
 		var coords := atlas.get_tile_id(index)
 		var tile := atlas.get_tile_data(coords, 0)
@@ -112,11 +118,21 @@ func run_checks() -> void:
 		cues[cue] = true
 		check(is_zero_approx(feet_offset), "%s sprite feet align with the interaction point" % cue)
 		var greeting := await Level.NPC_DIALOGUE.get_next_dialogue_line(cue, [ruins])
-		check(greeting != null and not greeting.character.is_empty() and not greeting.text.is_empty(),
-			"%s has a named greeting" % cue)
+		var display_name: String = tile.get_custom_data("npc_name")
+		var npc_name := display_name.get_slice("｜", 0)
+		var missing_glyph := false
+		for character in npc_name:
+			if not layer.name_font.has_char(character.unicode_at(0)):
+				missing_glyph = true
+				break
+		check(greeting != null and greeting.character == npc_name and not npc_name.is_empty()
+			and not greeting.text.is_empty() and not missing_glyph,
+			"%s has a renderable nameplate that matches its dialogue speaker" % cue)
 	check(cues.size() == 15 and atlas.get_tiles_count() == 15, "TileSet contains 15 unique NPCs")
-	var palette := TileMapLayer.new()
+	var palette := Level.NpcTileMap.new()
 	palette.tile_set = layer.tile_set
+	palette.scale = layer.scale
+	root.add_child(palette)
 	var pattern_cues := {}
 	for index in palette.tile_set.get_patterns_count():
 		var pattern := palette.tile_set.get_pattern(index)
@@ -130,6 +146,11 @@ func run_checks() -> void:
 			pattern_cues[tile.get_custom_data("dialogue_cue")] = pattern
 	check(pattern_cues.size() == cues.size() and cues.keys().all(func(cue): return pattern_cues.has(cue)),
 		"NPC patterns cover the complete roster")
+	var first_tile := palette.get_cell_tile_data(Vector2i.ZERO)
+	var first_feet := palette.to_global(palette.map_to_local(Vector2i.ZERO))
+	check(palette.nearest_to(first_feet + Vector2.LEFT * 47.0) == first_tile
+		and palette.nearest_to(first_feet + Vector2.LEFT * 48.0) == null,
+		"NPC layer scale preserves the 48 px interaction cutoff")
 	palette.free()
 	check(layer.nearest_to(Vector2(-200, 540)) == null, "out-of-range interaction rejected")
 
