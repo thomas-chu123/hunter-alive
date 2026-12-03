@@ -22,7 +22,7 @@ func run() -> void:
 		return
 	start_frame = Engine.get_physics_frames()
 	physics_frame.connect(_sample)
-	change_scene_to_file("res://scenes/ruins/ruins.tscn")
+	change_scene_to_file("res://scenes/ruins.tscn")
 	if not await enter_region(0):
 		return
 	await tap("hunt_switch")
@@ -148,7 +148,7 @@ func camp_reload() -> bool:
 	await press_key(KEY_ESCAPE)
 	await click(ruins.pause_return_to_title)
 	for frame in range(180):
-		if is_instance_valid(current_scene) and current_scene.scene_file_path == "res://scenes/title/title.tscn":
+		if is_instance_valid(current_scene) and current_scene.scene_file_path == "res://scenes/title.tscn":
 			await frames(20)
 			if not verify(not current_scene.continue_game.disabled, "saved to camp and returned to title"):
 				return false

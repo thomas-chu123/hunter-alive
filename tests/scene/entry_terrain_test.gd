@@ -1,6 +1,6 @@
 extends SceneTree
 
-const ENTRY := preload("res://scenes/entry/entry.tscn")
+const ENTRY := preload("res://scenes/entry.tscn")
 const Hunter := preload("res://scripts/character/ruin_hunter.gd")
 
 var failures := 0

@@ -51,7 +51,7 @@ func check_entry_weather(weather: Node) -> void:
 		"weather_enable": 1, "rain_percent": 65, "storm_percent": 25,
 		"windy_percent": 40, "snow_percent": 20, "ligthning_percent": 100,
 	}, true)
-	var loaded := change_scene_to_file("res://scenes/entry/entry.tscn")
+	var loaded := change_scene_to_file("res://scenes/entry.tscn")
 	check(loaded == OK, "entry scene loads with weather resources")
 	if loaded != OK:
 		return

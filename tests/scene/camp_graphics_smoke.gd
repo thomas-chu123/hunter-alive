@@ -11,7 +11,7 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	change_scene_to_file("res://scenes/ruins/ruins.tscn")
+	change_scene_to_file("res://scenes/ruins.tscn")
 	await scene_changed
 	var level: Ruins = current_scene
 	level.hunter.global_position = level.landscape.campfires[0].global_position

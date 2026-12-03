@@ -18,7 +18,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	var ground_fire_only := "--ground-fire" in OS.get_cmdline_user_args()
-	change_scene_to_file("res://scenes/buried_court/buried_court.tscn" if ground_fire_only else "res://scenes/flooded_corridor/flooded_corridor.tscn")
+	change_scene_to_file("res://scenes/buried_court.tscn" if ground_fire_only else "res://scenes/flooded_corridor.tscn")
 	await scene_changed
 	level = current_scene
 	for enemy in level.enemies:

@@ -65,10 +65,10 @@ func check_dialogue(ruins: Ruins, cue: String, expected_lines: int) -> void:
 
 
 func run_checks() -> void:
-	var ruins := load_ruins("res://scenes/ruins/ruins.tscn")
+	var ruins := load_ruins("res://scenes/ruins.tscn")
 	check(ruins.hunter_thoughts.is_empty(), "the forest preserves its unpainted dialogue layer")
 	ruins.free()
-	ruins = load_ruins("res://scenes/ruins/ruins.tscn", true)
+	ruins = load_ruins("res://scenes/ruins.tscn", true)
 	var village_point: Vector2 = ruins.hunter_thoughts.keys().front()
 	ruins.hunter.global_position = village_point + Vector2.UP * 8
 	await check_dialogue(ruins, "awakening", 4)
@@ -90,7 +90,7 @@ func run_checks() -> void:
 		await check_dialogue(ruins, cue, 2)
 	ruins.free()
 
-	ruins = load_ruins("res://scenes/flooded_corridor/flooded_corridor.tscn")
+	ruins = load_ruins("res://scenes/flooded_corridor.tscn")
 	check(ruins.hunter_thoughts.is_empty(), "unpainted region starts without entry triggers")
 	ruins.free()
 	print("Hunter dialogue failures: %d" % failures)

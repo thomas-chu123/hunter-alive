@@ -3,8 +3,8 @@ extends SceneTree
 const Trap := preload("res://scripts/trap/trap_tile.gd")
 const Art := preload("res://scripts/trap/trap_art.gd")
 const Course := preload("res://scripts/trap/trap_course.gd")
-const COURSE_SCENE := "res://scenes/trap_course/trap_course.tscn"
-const TITLE_SCENE := "res://scenes/title/title.tscn"
+const COURSE_SCENE := "res://scenes/trap_course.tscn"
+const TITLE_SCENE := "res://scenes/title.tscn"
 
 var failures := 0
 var level: Course

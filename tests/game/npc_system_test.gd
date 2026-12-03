@@ -64,7 +64,7 @@ func open_service(ruins: Level, cue: String) -> void:
 
 func check_service_placements() -> void:
 	for area in Level.Campaign.IDS:
-		var scene: PackedScene = load("res://scenes/%s/%s.tscn" % [area, area])
+		var scene: PackedScene = load("res://scenes/%s.tscn" % area)
 		var level := scene.instantiate() as Level
 		# Use the current route's stage-gate contract for these base maps.
 		level.stage = 1
@@ -90,7 +90,7 @@ func check_service_placements() -> void:
 
 
 func run_checks() -> void:
-	var scene: PackedScene = load("res://scenes/entry/entry.tscn")
+	var scene: PackedScene = load("res://scenes/entry.tscn")
 	var ruins := scene.instantiate() as Level
 	root.add_child(ruins)
 	current_scene = ruins

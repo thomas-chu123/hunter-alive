@@ -10,7 +10,7 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	change_scene_to_file("res://scenes/ruins/ruins.tscn")
+	change_scene_to_file("res://scenes/ruins.tscn")
 	await scene_changed
 	var ruins := current_scene as Ruins
 	ruins._grant_equipment("linen_hood")

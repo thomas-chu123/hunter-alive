@@ -2,7 +2,7 @@ extends SceneTree
 
 const SAVE := preload("res://scripts/game/camp_save.gd")
 const MONSTER := preload("res://scripts/character/ruin_monster.gd")
-const RUINS := "res://scenes/ruins/ruins.tscn"
+const RUINS := "res://scenes/ruins.tscn"
 
 var failed := false
 

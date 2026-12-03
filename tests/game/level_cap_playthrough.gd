@@ -184,7 +184,7 @@ func reload_court() -> bool:
 	await press_key(KEY_ESCAPE)
 	await click(ruins.pause_return_to_title)
 	for _frame in range(150):
-		if is_instance_valid(current_scene) and current_scene.scene_file_path == "res://scenes/title/title.tscn":
+		if is_instance_valid(current_scene) and current_scene.scene_file_path == "res://scenes/title.tscn":
 			await frames(8)
 			await click(current_scene.continue_game)
 			mark("CONTINUE respawned ordinary enemies")

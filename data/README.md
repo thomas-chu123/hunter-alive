@@ -46,7 +46,7 @@
 
 擊倒和繳械分別讀取 `defeat`、`disarm`。掉落條目可設定 `item`、`amount`、`chance`、`offset` 與取得限制。機率使用 0 到 1。`materials` 可覆蓋一般素材規則，填 `null` 時該怪物略過一般素材掉落。
 
-四區場景分別位於 `scenes/ruins/`、`scenes/flooded_corridor/`、`scenes/buried_court/` 與 `scenes/volcanic_caldera/`。主選單位於 `scenes/title/`。存檔保留既有區域編號與進度旗標。
+四區場景分別位於 `scenes/ruins.tscn`、`scenes/flooded_corridor.tscn`、`scenes/buried_court.tscn` 與 `scenes/volcanic_caldera.tscn`。主選單位於 `scenes/title.tscn`。存檔保留既有區域編號與進度旗標。
 
 ```sh
 godot --headless --path . --import

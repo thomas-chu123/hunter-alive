@@ -1,6 +1,6 @@
 extends SceneTree
 
-const RuinsScene := preload("res://scenes/ruins/ruins.tscn")
+const RuinsScene := preload("res://scenes/ruins.tscn")
 const EnemyAudio := preload("res://scripts/sound/ruin_enemy_audio.gd")
 const Effects := preload("res://scripts/effects/ruin_enemy_effects.gd")
 const ARTIFACT_DIR := "/Users/skynet/.gemini/antigravity/brain/3420e472-ba92-485f-8fd8-607dd789e8a9"

@@ -11,7 +11,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	check_drop_art()
-	change_scene_to_file("res://scenes/ruins/ruins.tscn")
+	change_scene_to_file("res://scenes/ruins.tscn")
 	await scene_changed
 	var level: Ruins = current_scene
 	var hunter := level.hunter

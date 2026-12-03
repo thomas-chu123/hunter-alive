@@ -15,7 +15,7 @@ ss2d/version="3.3.2"
 [application]
 
 config/name="遠古獵人：崩塌神殿"
-run/main_scene="res://scenes/title/title.tscn"
+run/main_scene="res://scenes/title.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 

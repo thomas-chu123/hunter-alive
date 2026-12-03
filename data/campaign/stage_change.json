@@ -1,19 +1,19 @@
 {
-  "title": "res://scenes/title/title.tscn",
-  "trap_course": "res://scenes/trap_course/trap_course.tscn",
-  "entry": "res://scenes/entry/entry.tscn",
+  "title": "res://scenes/title.tscn",
+  "trap_course": "res://scenes/trap_course.tscn",
+  "entry": "res://scenes/entry.tscn",
   "regions": {
     "ruins": {
-      "entry": "res://scenes/ruins/ruins.tscn"
+      "entry": "res://scenes/ruins.tscn"
     },
     "flooded_corridor": {
-      "entry": "res://scenes/flooded_corridor/flooded_corridor.tscn"
+      "entry": "res://scenes/flooded_corridor.tscn"
     },
     "buried_court": {
-      "entry": "res://scenes/buried_court/buried_court.tscn"
+      "entry": "res://scenes/buried_court.tscn"
     },
     "volcanic_caldera": {
-      "entry": "res://scenes/volcanic_caldera/volcanic_caldera.tscn"
+      "entry": "res://scenes/volcanic_caldera.tscn"
     }
   }
 }
