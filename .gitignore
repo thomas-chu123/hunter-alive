@@ -5,3 +5,4 @@
 # Local archive
 /backup/
 /dist/
+.DS_Store

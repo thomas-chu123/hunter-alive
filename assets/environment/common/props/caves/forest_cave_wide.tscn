@@ -1,9 +1,0 @@
-[gd_scene format=3]
-
-[ext_resource type="PackedScene" path="res://assets/environment/common/props/caves/forest_cave.tscn" id="cave"]
-
-[node name="ForestCaveWide" instance=ExtResource("cave")]
-
-[node name="Formation" parent="." index="0"]
-position = Vector2(10, 0)
-scale = Vector2(1.24, 1.06)

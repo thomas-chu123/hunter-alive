@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Gallery := preload("res://assets/environment/common/roomwalls/roomwalls_tilemap.tscn")
+const Gallery := preload("res://assets/environment/roomwalls/roomwalls_tilemap.tscn")
 
 func _initialize() -> void:
 	var layer := Gallery.instantiate() as TileMapLayer

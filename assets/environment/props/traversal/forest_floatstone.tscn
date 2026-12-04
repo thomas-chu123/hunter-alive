@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/environment/props/traversal/floating_slab.tscn" id="platform"]
+[ext_resource type="Texture2D" path="res://assets/environment/terrain/biome_fantasy.png" id="rock"]
+
+[node name="ForestFloatstone" instance=ExtResource("platform")]
+travel = Vector2(0, -16)
+period = 4.5
+
+[node name="Stone" parent="." index="0"]
+position = Vector2(0, 1)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("rock")
+region_rect = Rect2(0, 0, 160, 40)

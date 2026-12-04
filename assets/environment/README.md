@@ -1,14 +1,16 @@
 # 場景環境素材
 
-環境素材以用途和場景歸檔。所有背景圖集中在 `common/backdrops/`。其他專用素材放在與 `scenes/<場景名>.tscn` 同名的目錄。兩個以上場景引用的素材集中在 `common/`。
+環境素材以用途和場景歸檔。所有背景圖集中在 `backdrops/`。其他專用素材放在與 `scenes/<場景名>.tscn` 同名的目錄。共用素材依用途直接放在 `assets/environment/` 下。
 
 | 路徑 | 內容 |
 |---|---|
-| [`common/backdrops/`](common/backdrops/) | 古寺共用背景、神殿密室的林間溪流、暗水道、埋葬內庭、火山熔爐的專用背景，以及備用森林背景 |
-| `common/props/` | 營火、斷柱、蕨類、石門與石匣的圖檔、場景及四類物件 TileSet |
-| `common/traps/` | [陷阱 TileSet、TileMap、圖集與編輯方式](common/traps/README.md) |
-| `common/terrain/` | 四個關卡共用的地形 TileSet 與遊戲使用的圖集 |
-| `common/terrain/source/` | 保留供美術編修的石材、踏台原圖與舊版圖集 |
+| [`backdrops/`](backdrops/) | 古寺共用背景、神殿密室的林間溪流、暗水道、埋葬內庭、火山熔爐的專用背景，以及備用森林背景 |
+| `props/` | 營火、斷柱、蕨類、石門與石匣的圖檔、場景及四類物件 TileSet |
+| `traps/` | [陷阱 TileSet、TileMap、圖集與編輯方式](traps/README.md) |
+| `terrain/` | 四個關卡共用的地形 TileSet 與遊戲使用的圖集 |
+| `roomwalls/` | 室內牆面圖集與 TileSet |
+| `roomfixtures/` | 室內陳設圖集 |
+| `terrain/source/` | 保留供美術編修的石材、踏台原圖與舊版圖集 |
 
 個別場景新增專用素材時，可在這裡建立同名目錄。搬移已匯入的 PNG 時要保留其 `.png.import` 對應檔，以延續 Godot 的資源 UID。
 

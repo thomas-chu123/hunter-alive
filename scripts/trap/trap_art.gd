@@ -1,6 +1,6 @@
 extends RefCounted
 
-const ATLAS := preload("res://assets/environment/common/traps/trap_atlas.png")
+const ATLAS := preload("res://assets/environment/traps/trap_atlas.png")
 
 enum Frame {
 	PISTON, SPIKES, SOCKET, MACE,

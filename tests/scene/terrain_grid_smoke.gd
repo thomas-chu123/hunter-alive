@@ -1,6 +1,6 @@
 extends SceneTree
 
-const TERRAIN_TILESET := preload("res://assets/environment/common/terrain/terrain_tileset.tres")
+const TERRAIN_TILESET := preload("res://assets/environment/terrain/terrain_tileset.tres")
 const TILE_SIZE := Vector2i(20, 20)
 const TILE_CORNERS := [
 	Vector2(-10, -10), Vector2(10, -10), Vector2(10, 10), Vector2(-10, 10)

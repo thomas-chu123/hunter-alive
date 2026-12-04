@@ -3,7 +3,7 @@ extends SceneTree
 const Level := preload("res://scripts/scene/ruins.gd")
 const Door := Level.Door
 const Campaign := preload("res://scripts/game/campaign.gd")
-const Props := preload("res://assets/environment/common/props/props_tileset.tres")
+const Props := preload("res://assets/environment/props/props_tileset.tres")
 const Save := preload("res://scripts/game/camp_save.gd")
 
 var failures := 0

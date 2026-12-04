@@ -1,6 +1,6 @@
 extends Node2D
 
-const Door := preload("res://assets/environment/common/props/doors/interactive_door.gd")
+const Door := preload("res://assets/environment/props/doors/interactive_door.gd")
 const Hunter := preload("res://scripts/character/ruin_hunter.gd")
 const Monster := preload("res://scripts/character/ruin_monster.gd")
 const EnemyEffects := preload("res://scripts/effects/ruin_enemy_effects.gd")
@@ -29,7 +29,7 @@ const SHOP_STOCK_SIZE := 5
 const HEAL_COST_STEP := 3
 const LETTER_REWARD := 8
 enum LetterQuest { AVAILABLE, CARRYING, DELIVERED }
-const SOFT_LIGHT := preload("res://assets/environment/common/props/soft_light.tres")
+const SOFT_LIGHT := preload("res://assets/environment/props/soft_light.tres")
 static var stage_rules := Campaign.Config.read("campaign/stage_rules")
 static var interaction: Dictionary = stage_rules.interaction
 static var reward_rules := Campaign.Config.read("campaign/rewards")

@@ -51,12 +51,12 @@ func verify() -> void:
 				"old stage %d resumes at %s" % [old_stage, entry])
 	check(Progression.COLORS.size() > Progression.MAX_RANK, "each equipment rank has a frame color")
 	for profile: String in Trap.settings.cycle_seconds:
-		var packed := load("res://assets/environment/common/traps/%s.tscn" % profile) as PackedScene
+		var packed := load("res://assets/environment/traps/%s.tscn" % profile) as PackedScene
 		var tile := packed.instantiate() as Trap
 		root.add_child(tile)
 		check(is_equal_approx(tile._period(), Trap.settings.cycle_seconds[profile]), "trap cycle: " + profile)
 		tile.free()
-	var override_tile := (load("res://assets/environment/common/traps/ceiling_spikes.tscn") as PackedScene).instantiate() as Trap
+	var override_tile := (load("res://assets/environment/traps/ceiling_spikes.tscn") as PackedScene).instantiate() as Trap
 	override_tile.cycle_seconds = 7.25
 	root.add_child(override_tile)
 	check(override_tile._period() == 7.25, "scene cycle override takes precedence")

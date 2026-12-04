@@ -1,0 +1,8 @@
+[gd_scene format=4]
+
+[ext_resource type="TileSet" path="res://assets/environment/traps/trap_tileset.tres" id="1"]
+
+[node name="Traps" type="TileMapLayer" groups=["prop_tiles"]]
+editor_description = "Paint traps and environment effects. Pair portals with landings on this layer."
+position = Vector2(-10, -10)
+tile_set = ExtResource("1")

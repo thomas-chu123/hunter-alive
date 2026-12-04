@@ -1,10 +1,10 @@
 extends SceneTree
 
 const SETS := [
-	preload("res://assets/environment/common/traps/trap_tileset.tres"),
-	preload("res://assets/environment/common/props/props_tileset.tres"),
-	preload("res://assets/environment/common/props/background_props_tileset.tres"),
-	preload("res://assets/environment/common/props/obstacle_props_tileset.tres"),
+	preload("res://assets/environment/traps/trap_tileset.tres"),
+	preload("res://assets/environment/props/props_tileset.tres"),
+	preload("res://assets/environment/props/background_props_tileset.tres"),
+	preload("res://assets/environment/props/obstacle_props_tileset.tres"),
 	preload("res://assets/monster/monster_tileset.tres"),
 ]
 

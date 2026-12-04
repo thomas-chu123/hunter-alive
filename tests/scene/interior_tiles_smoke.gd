@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Terrain := preload("res://assets/environment/common/terrain/terrain_tileset.tres")
-const Surfaces := preload("res://assets/environment/common/terrain/interior_surfaces_tileset.tres")
-const Fixtures := preload("res://assets/environment/common/terrain/interior_fixtures_tileset.tres")
-const Props := preload("res://assets/environment/common/props/props_tileset.tres")
+const Terrain := preload("res://assets/environment/terrain/terrain_tileset.tres")
+const Surfaces := preload("res://assets/environment/terrain/interior_surfaces_tileset.tres")
+const Fixtures := preload("res://assets/environment/terrain/interior_fixtures_tileset.tres")
+const Props := preload("res://assets/environment/props/props_tileset.tres")
 const Hunter := preload("res://scripts/character/ruin_hunter.gd")
 const Landscape := preload("res://scripts/scene/ruin_landscape.gd")
 const FLOOR_Y := 280

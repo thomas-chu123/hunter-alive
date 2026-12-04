@@ -2,8 +2,8 @@ extends SceneTree
 
 const Generator := preload("res://addons/tile_previews/generator.gd")
 const PROP_TILESETS := [
-	preload("res://assets/environment/common/props/background_props_tileset.tres"),
-	preload("res://assets/environment/common/props/props_tileset.tres"),
+	preload("res://assets/environment/props/background_props_tileset.tres"),
+	preload("res://assets/environment/props/props_tileset.tres"),
 ]
 
 

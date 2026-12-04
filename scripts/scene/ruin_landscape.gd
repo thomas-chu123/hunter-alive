@@ -1,8 +1,8 @@
 extends Node2D
 
 const FLOOR_Y := 540.0
-const Reliquary := preload("res://assets/environment/common/props/reliquary.gd")
-const EquipmentChest := preload("res://assets/environment/common/props/equipment_chest.gd")
+const Reliquary := preload("res://assets/environment/props/reliquary.gd")
+const EquipmentChest := preload("res://assets/environment/props/equipment_chest.gd")
 const BRAZIER_TILE_ID := 12
 const Campaign := preload("res://scripts/game/campaign.gd")
 static var BRAZIER_MIN_GAP: float = Campaign.settings.presentation.brazier_min_gap

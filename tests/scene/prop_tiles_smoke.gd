@@ -5,10 +5,10 @@ const Campaign := preload("res://scripts/game/campaign.gd")
 const Save := preload("res://scripts/game/camp_save.gd")
 const Ruins := preload("res://scripts/scene/ruins.gd")
 const TILESETS := {
-	"Props": preload("res://assets/environment/common/props/props_tileset.tres"),
-	"BackgroundProps": preload("res://assets/environment/common/props/background_props_tileset.tres"),
-	"ObstacleProps": preload("res://assets/environment/common/props/obstacle_props_tileset.tres"),
-	"Traps": preload("res://assets/environment/common/traps/trap_tileset.tres"),
+	"Props": preload("res://assets/environment/props/props_tileset.tres"),
+	"BackgroundProps": preload("res://assets/environment/props/background_props_tileset.tres"),
+	"ObstacleProps": preload("res://assets/environment/props/obstacle_props_tileset.tres"),
+	"Traps": preload("res://assets/environment/traps/trap_tileset.tres"),
 }
 const PROP_COUNTS := [30, 23, 23, 23]
 const CHEST_COUNTS := [2, 5, 4, 0]

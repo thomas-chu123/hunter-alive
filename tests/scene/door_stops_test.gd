@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Props := preload("res://assets/environment/common/props/props_tileset.tres")
-const DoorSight := preload("res://assets/environment/common/props/doors/door_sight.gd")
+const Props := preload("res://assets/environment/props/props_tileset.tres")
+const DoorSight := preload("res://assets/environment/props/doors/door_sight.gd")
 
 
 func _initialize() -> void:

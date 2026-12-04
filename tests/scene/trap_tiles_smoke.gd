@@ -196,7 +196,7 @@ func test_portals(layer: TileMapLayer) -> void:
 	check(level.hunter.position.x == 3260 and cues.size() == 1, "B never sends the hunter back")
 
 	# Add a same-layer marker with no ground and an otherwise valid marker on a different layer.
-	var landing_scene := preload("res://assets/environment/common/traps/random_landing.tscn")
+	var landing_scene := preload("res://assets/environment/traps/random_landing.tscn")
 	var floating := landing_scene.instantiate() as Trap
 	floating.position = Vector2(2120, 230)
 	layer.add_child(floating)
