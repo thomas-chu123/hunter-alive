@@ -229,14 +229,14 @@ func check_wing_soul() -> void:
 	Input.action_press("hunt_soul")
 	await frames(24)
 	check(hunter.velocity.y > 0.0 and not hunter.gliding, "soul input without the wing soul does not start glide")
-	hunter.equipped_soul = "lizard"
+	hunter.equipped_souls.assign(["spider", "lizard"])
 	await frames(2)
 	check(hunter.gliding and hunter.velocity.y <= float(Hunter.tuning.glide_max_fall_speed),
-		"equipped wing soul starts glide and limits fall speed")
+		"wing soul starts glide and limits fall speed with Spider Step also equipped")
 	Input.action_release("hunt_soul")
 	await frames(2)
 	check(not hunter.gliding, "releasing the soul input returns to the normal airborne pose")
-	hunter.equipped_soul = ""
+	hunter.equipped_souls.clear()
 
 
 func add_solid(center: Vector2, size: Vector2) -> void:

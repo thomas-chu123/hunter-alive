@@ -43,8 +43,11 @@ func run_checks() -> void:
 			drop.spawn = ruins.elapsed - 1.0
 			ruins.hunter.position = drop.at + Vector2(0, 25)
 	ruins._collect_drops()
-	ruins._equip_next_soul()
-	check(ruins.hunter.equipped_soul == "lizard", "lizard defeat yields an equippable wing soul")
+	ruins._set_gear_open(true)
+	ruins.gear_list.select(ruins.gear_uids.find(ruins._first_item("lizard")))
+	ruins._apply_gear()
+	ruins._set_gear_open(false)
+	check(ruins.hunter.equipped_souls.has("lizard"), "lizard defeat yields an equippable wing soul")
 
 	guardian.windup = 0.5
 	guardian.receive_hit(1, true)

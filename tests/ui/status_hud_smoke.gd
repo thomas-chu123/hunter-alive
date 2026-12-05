@@ -32,7 +32,7 @@ func run() -> void:
 	hunter.rest()
 	hunter.select_weapon("hunter_bow")
 	hunter.bow_level = 1
-	hunter.equipped_soul = "spider"
+	hunter.equipped_souls.assign(["spider"])
 	level.soul_balance = 39
 	await frames(55)
 	check(level.health_hearts.health == 8 and level.health_hearts.capacity == 8, "eight full health hearts at Lv.2")

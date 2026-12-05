@@ -64,7 +64,7 @@ var enemy_projectile_layer: Node2D
 var glyphs: Array[Dictionary] = []
 var fang_target: Monster
 var fang_hits := 0
-var collected_souls: Array[String] = []
+var soul_slots: Array[int] = []
 var soul_balance := 0
 var loot_rng := RandomNumberGenerator.new()
 var loot_catalog: Array[String]
@@ -156,7 +156,7 @@ var gear_portrait: TextureRect
 var gear_portrait_pose: Node2D
 var gear_portrait_base: AtlasTexture
 # Keep the existing slot IDs used by combat data and checkpoints.
-const GEAR_SLOT_ORDER := ["武器", "頭部", "身體", "手部", "腿部"]
+const GEAR_SLOT_ORDER := ["武器", "頭部", "身體", "手部", "腿部", Equipment.SOUL_SLOT]
 const GEAR_STAT_LABELS := {
 	"魂": "STAT_SOULS",
 	"攻擊力": "STAT_ATTACK",
@@ -168,6 +168,7 @@ const GEAR_STAT_LABELS := {
 	"MP": "STAT_MP",
 }
 const GEAR_SLOT_LABELS := {
+	Equipment.SOUL_SLOT: "HUD_SOUL_SKILL",
 	"武器": "SLOT_WEAPON", "頭部": "SLOT_HEAD", "身體": "SLOT_BODY",
 	"手部": "SLOT_HANDS", "腿部": "SLOT_LEGS",
 }
@@ -177,6 +178,7 @@ var gear_stat_targets: Dictionary[String, Label] = {}
 var gear_stat_values: Dictionary[String, Label] = {}
 var gear_list: ItemList
 var gear_slot_images: Dictionary = {}
+var soul_slot_buttons: Array[Button] = []
 var gear_name: Label
 var gear_slot: Label
 var gear_detail_scroll: ScrollContainer
@@ -198,6 +200,8 @@ var _clear_sun_energy: float
 
 
 func _ready() -> void:
+	soul_slots.resize(Hunter.SOUL_SLOT_COUNT)
+	soul_slots.fill(0)
 	# The window can dispatch input while the hunter and menu nodes are being created.
 	set_process_input(false)
 	rng.randomize()
@@ -365,8 +369,6 @@ func _physics_process(delta: float) -> void:
 	combat_camera.update_combat(delta, enemies, _hostile_projectile_near_hunter())
 	_update_glyphs(delta)
 	_collect_drops()
-	if Input.is_action_just_pressed("hunt_equip"):
-		_equip_next_soul()
 	if Input.is_action_just_pressed("hunt_interact") and Engine.get_physics_frames() > camp_closed_frame:
 		_interact()
 		return
@@ -708,7 +710,7 @@ func _apply_drop_rule(rule: Dictionary, x: float, facing: float = 1.0, source_y 
 			if obtained_equipment.has(item) or _has_drop(item):
 				return false
 		"once_soul":
-			if collected_souls.has(item) or (rule.get("check_pending", false) and _has_drop(item)):
+			if _first_item(item) != 0 or (rule.get("check_pending", false) and _has_drop(item)):
 				return false
 		"lantern":
 			return _drop_corridor_lantern(at, source_y)
@@ -808,10 +810,9 @@ func _collect_drops() -> void:
 			_:
 				if not Bestiary.soul(drop.kind).is_empty():
 					var soul_name := tr("SOUL_NAME") % tr(Bestiary.soul(drop.kind).name)
-					if not collected_souls.has(drop.kind):
-						collected_souls.append(drop.kind)
-						_show_pickup(soul_name, DROP_COLORS[drop.kind])
-					_notice(tr("PICKUP_SOUL_HINT") % soul_name, 4.0)
+					if _grant_equipment(drop.kind):
+						_show_pickup(soul_name, DROP_COLORS.get(drop.kind, Color("#dfb9ff")))
+						_notice(tr("PICKUP_SOUL_HINT") % soul_name, 4.0)
 				elif not Equipment.item(drop.kind).is_empty():
 					var rank := int(drop.rank)
 					if _grant_equipment(drop.kind, rank, drop.rolled):
@@ -823,16 +824,6 @@ func _collect_drops() -> void:
 func _show_pickup(text: String, color: Color = Color("#ffe0a1")) -> void:
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, PICKUP_FONT_SIZE).x
 	pickup_feedback.append({"text": text, "width": width, "color": color, "spawn": elapsed})
-
-
-func _equip_next_soul() -> void:
-	if collected_souls.is_empty():
-		_notice(tr("SOUL_NONE"), 2.8)
-		return
-	var slot := collected_souls.find(hunter.equipped_soul)
-	hunter.equipped_soul = collected_souls[(slot + 1) % collected_souls.size()]
-	var soul := Bestiary.soul(hunter.equipped_soul)
-	_notice(tr("SOUL_EQUIPPED") % [tr(soul.name), tr(soul.hint)], 3.0)
 
 
 func _interact() -> void:
@@ -1610,7 +1601,7 @@ func _update_shop(message: String = "") -> void:
 	for id in shop_offers:
 		_add_shop_row(shop_buy_items, id, _shop_rank(), _shop_price(), id, offer)
 	for entry in inventory:
-		if not _is_equipped(entry):
+		if not _is_equipped(entry) and Bestiary.soul(entry.item).is_empty():
 			_add_shop_row(shop_sell_items, entry.item, int(entry.rank),
 				Progression.salvage_value(int(entry.rank)), entry.uid, uid)
 	for list: ItemList in [shop_buy_items, shop_sell_items]:
@@ -1661,7 +1652,7 @@ func _sell_shop_item() -> void:
 		return
 	var uid: int = _shop_selection(shop_sell_items, 0)
 	var entry := _inventory_item(uid)
-	if entry.is_empty() or _is_equipped(entry):
+	if entry.is_empty() or _is_equipped(entry) or not Bestiary.soul(entry.item).is_empty():
 		return
 	var index := inventory.find(entry)
 	var old_weapon := hunter.selected_weapon()
@@ -1783,8 +1774,7 @@ func _checkpoint_state() -> Dictionary:
 		"opened_treasure": opened_treasure,
 		"armor_equipped": armor_equipped,
 		"preferred_weapons": preferred_weapons,
-		"souls": collected_souls,
-		"equipped_soul": hunter.equipped_soul,
+		"soul_slots": soul_slots.duplicate(),
 		"with_bow": hunter.with_bow,
 		"weapon": hunter.selected_weapon(),
 		"owned_equipment": owned_equipment,
@@ -1818,13 +1808,18 @@ func _restore_camp(state: Dictionary) -> void:
 	materials = maxi(0, state.get("materials", 0))
 	fangs = maxi(0, state.get("fangs", 0))
 	hunter.stolen_blade = state.get("stolen_blade", false)
-	for soul in state.get("souls", []):
-		if not Bestiary.soul(soul).is_empty() and not collected_souls.has(soul):
-			collected_souls.append(soul)
-	var equipped: String = state.get("equipped_soul", "")
-	if collected_souls.has(equipped):
-		hunter.equipped_soul = equipped
 	_restore_inventory(state)
+	soul_slots.fill(0)
+	if state.has("soul_slots"):
+		var saved_slots: Array = state.soul_slots
+		for index in mini(saved_slots.size(), soul_slots.size()):
+			soul_slots[index] = int(saved_slots[index])
+	else:
+		for id in state.get("souls", []):
+			if not Bestiary.soul(id).is_empty():
+				_append_legacy_item(id, {})
+		var equipped: String = state.get("equipped_soul", "")
+		soul_slots[0] = _first_item(equipped)
 	opened_treasure = state.get("opened_treasure", {}).duplicate()
 	var previous_weapon: String = state.get("weapon", "hunter_bow" if state.get("with_bow", false) else "hunter_knife")
 	if not state.has("inventory") and hunter.stolen_blade and previous_weapon == "hunter_knife" and not state.get("owned_equipment", []).has("root_blade"):
@@ -1888,7 +1883,7 @@ func _level_up() -> void:
 
 func _rank_up() -> void:
 	var entry := _inventory_item(_selected_workshop_item())
-	if not workshop_menu.visible or entry.is_empty():
+	if not workshop_menu.visible or entry.is_empty() or not Bestiary.soul(entry.item).is_empty():
 		return
 	var rank := int(entry.rank)
 	var cost := Progression.gear_cost(rank)
@@ -1947,6 +1942,8 @@ func _update_workshop() -> void:
 		selected = _equipped_uid("武器")
 	workshop_items.clear()
 	for entry in inventory:
+		if not Bestiary.soul(entry.item).is_empty():
+			continue
 		var item_name := _entry_name(entry)
 		workshop_items.add_item(_equipment_label(entry), Equipment.ranked_icon(entry.item, int(entry.rank)))
 		var index := workshop_items.item_count - 1
@@ -2013,7 +2010,10 @@ func _update_hud() -> void:
 	health_label.text = tr("HUD_HEALTH") % [hunter.health, max_health]
 	health_hearts.update_health(hunter.health, max_health)
 	weapon_status.text = _ranked_gear_name(weapon, hunter.item_rank(weapon))
-	spirit_status.text = tr(Bestiary.soul(hunter.equipped_soul).get("name", "GEAR_UNEQUIPPED"))
+	var soul_names := PackedStringArray()
+	for id in hunter.equipped_souls:
+		soul_names.append(tr(Bestiary.soul(id).name))
+	spirit_status.text = tr("GEAR_UNEQUIPPED") if soul_names.is_empty() else ", ".join(soul_names)
 	soul_status.text = str(soul_balance)
 	mana_status.get_parent().visible = hunter.staff_unlocked
 	mana_status.text = "%d/%d" % [hunter.mana, Hunter.MAX_MANA]
@@ -2034,7 +2034,7 @@ func _update_hud() -> void:
 	if region != Campaign.Region.TEMPLE:
 		_update_region_hud()
 		return
-	if not collected_souls.has("lizard"):
+	if _first_item("lizard") == 0:
 		objective_label.text = tr("TEMPLE_OBJECTIVE_SOUL")
 	elif not guardian_felled:
 		objective_label.text = tr("TEMPLE_OBJECTIVE_TREANT")
@@ -2162,6 +2162,13 @@ func _sync_equipment(desired_weapon: String = "") -> void:
 		else:
 			chest.set_opened(obtained_equipment.has(chest.equipment_id))
 	var weapon := desired_weapon if not desired_weapon.is_empty() else hunter.selected_weapon()
+	hunter.equipped_souls.clear()
+	for index in soul_slots.size():
+		var entry := _inventory_item(soul_slots[index])
+		if entry.is_empty() or Bestiary.soul(entry.item).is_empty() or hunter.equipped_souls.has(entry.item):
+			soul_slots[index] = 0
+		else:
+			hunter.equipped_souls.append(entry.item)
 	var known := {}
 	hunter.unlocked_weapons.clear()
 	owned_equipment.clear()
@@ -2170,7 +2177,7 @@ func _sync_equipment(desired_weapon: String = "") -> void:
 		if known.has(id):
 			continue
 		known[id] = true
-		if id not in Equipment.STARTING_WEAPONS:
+		if id not in Equipment.STARTING_WEAPONS and Bestiary.soul(id).is_empty():
 			owned_equipment.append(id)
 		if Equipment.item(id)[1] == "武器":
 			hunter.unlocked_weapons.append(id)
@@ -2188,7 +2195,7 @@ func _sync_equipment(desired_weapon: String = "") -> void:
 	hunter.gear.clear()
 	for slot in armor_equipped.keys():
 		var entry := _inventory_item(int(armor_equipped[slot]))
-		if entry.is_empty() or Equipment.item(entry.item)[1] != slot or slot == "武器":
+		if entry.is_empty() or Equipment.item(entry.item)[1] != slot or slot in ["武器", Equipment.SOUL_SLOT]:
 			armor_equipped.erase(slot)
 		else:
 			hunter.gear[slot] = entry.item
@@ -2391,6 +2398,22 @@ func _build_gear_portrait(parent: HBoxContainer) -> void:
 	var right := _gear_slot_column(portrait_row)
 	_add_gear_slot(right, "身體")
 	_add_gear_slot(right, "腿部")
+	var soul_gap := Control.new()
+	soul_gap.custom_minimum_size.x = 32
+	portrait_row.add_child(soul_gap)
+	var soul_column := _gear_slot_column(portrait_row)
+	_add_gear_heading(soul_column, tr("HUD_SOUL_SKILL"))
+	for index in Hunter.SOUL_SLOT_COUNT:
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(54, 54)
+		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		button.add_theme_stylebox_override("normal", EquipmentTheme.frame())
+		button.add_theme_stylebox_override("disabled", _empty_gear_slot_style())
+		button.expand_icon = true
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.pressed.connect(_select_soul_slot.bind(index))
+		soul_column.add_child(button)
+		soul_slot_buttons.append(button)
 	_add_gear_divider(rows)
 	_add_gear_heading(rows, tr("GEAR_STATS"))
 	var stats := GridContainer.new()
@@ -2453,7 +2476,7 @@ func _refresh_gear_stats(entry: Dictionary = {}) -> void:
 
 	for target in gear_stat_targets.values():
 		target.get_parent().hide()
-	if entry.is_empty():
+	if entry.is_empty() or not Bestiary.soul(entry.item).is_empty():
 		return
 	var id: String = entry.item
 	var slot: String = Equipment.item(id)[1]
@@ -2518,12 +2541,7 @@ func _add_gear_slot(parent: VBoxContainer, slot: String) -> void:
 	parent.add_child(rows)
 	var tile := PanelContainer.new()
 	tile.custom_minimum_size = Vector2(54, 54)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#0d1d1e")
-	style.border_color = Color("#637569")
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(4)
-	tile.add_theme_stylebox_override("panel", style)
+	tile.add_theme_stylebox_override("panel", _empty_gear_slot_style())
 	rows.add_child(tile)
 	var icon := TextureRect.new()
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -2534,6 +2552,15 @@ func _add_gear_slot(parent: VBoxContainer, slot: String) -> void:
 	caption.text = tr(GEAR_SLOT_LABELS[slot])
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rows.add_child(caption)
+
+
+func _empty_gear_slot_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#0d1d1e")
+	style.border_color = Color("#637569")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(4)
+	return style
 
 
 func _set_gear_open(open: bool) -> void:
@@ -2556,6 +2583,12 @@ func _refresh_gear(selected: int) -> void:
 		var icon: TextureRect = gear_slot_images[slot]
 		icon.texture = null if entry.is_empty() else Equipment.ranked_icon(entry.item, int(entry.rank))
 		icon.tooltip_text = "%s　%s" % [tr(GEAR_SLOT_LABELS[slot]), tr("GEAR_UNEQUIPPED") if entry.is_empty() else _entry_name(entry)]
+	for index in soul_slot_buttons.size():
+		var button := soul_slot_buttons[index]
+		var entry := _inventory_item(soul_slots[index])
+		button.icon = null if entry.is_empty() else Equipment.ranked_icon(entry.item, 1)
+		button.tooltip_text = tr("GEAR_UNEQUIPPED") if entry.is_empty() else _entry_name(entry)
+		button.disabled = entry.is_empty()
 	bag_count.text = tr("GEAR_PACK_COUNT") % [inventory.size(), Progression.bag_capacity(hunter.level)]
 	gear_list.clear()
 	gear_ids.clear()
@@ -2585,6 +2618,16 @@ func _refresh_gear(selected: int) -> void:
 	_show_gear(index)
 
 
+func _select_soul_slot(index: int) -> void:
+	var item_index := gear_uids.find(soul_slots[index])
+	if item_index < 0:
+		return
+	gear_list.select(item_index)
+	gear_list.ensure_current_is_visible()
+	_show_gear(item_index)
+	gear_list.grab_focus()
+
+
 func _gear_display_order(first: Dictionary, second: Dictionary) -> bool:
 	var a := GEAR_SLOT_ORDER.find(Equipment.item(first.item)[1])
 	var b := GEAR_SLOT_ORDER.find(Equipment.item(second.item)[1])
@@ -2606,12 +2649,12 @@ func _entry_name(entry: Dictionary) -> String:
 
 func _ranked_gear_name(id: String, rank: int) -> String:
 	var name_text := _gear_item_name(id)
-	return name_text if id == "unarmed" else "%s %s" % [Progression.rank_name(rank), name_text]
+	return name_text if id == "unarmed" or not Bestiary.soul(id).is_empty() else "%s %s" % [Progression.rank_name(rank), name_text]
 
 
 func _is_equipped(entry: Dictionary) -> bool:
 	var slot: String = Equipment.item(entry.item)[1]
-	return _equipped_uid(slot) == int(entry.uid)
+	return soul_slots.has(int(entry.uid)) if slot == Equipment.SOUL_SLOT else _equipped_uid(slot) == int(entry.uid)
 
 
 func _show_gear(index: int) -> void:
@@ -2626,12 +2669,15 @@ func _show_gear(index: int) -> void:
 	gear_slot.text = "%s  ·  %s" % [tr(GEAR_SLOT_LABELS[slot]), tr("GEAR_EQUIPPED") if equipped else tr("GEAR_UNEQUIPPED")]
 	gear_values.text = _gear_item_values(id, rank)
 	gear_values.visible = not gear_values.text.is_empty()
-	gear_armor.visible = slot != "武器"
+	gear_armor.visible = slot not in ["武器", Equipment.SOUL_SLOT]
 	gear_armor.text = tr("GEAR_ARMOR_REDUCTION") % [rank, hunter.armor_reduction()]
 	gear_detail.text = tr("GEAR_EFFECT") + str(Equipment.item(id)[2])
-	gear_apply.disabled = slot == "武器" and equipped
+	var soul_full := slot == Equipment.SOUL_SLOT and not equipped and not soul_slots.has(0)
+	gear_apply.disabled = (slot == "武器" and equipped) or soul_full
 	gear_apply.text = tr("GEAR_UNEQUIP") if equipped and not gear_apply.disabled else tr("GEAR_EQUIP")
-	destroy_item.disabled = false
+	if soul_full:
+		gear_apply.text = tr("GEAR_SOUL_FULL")
+	destroy_item.disabled = slot == Equipment.SOUL_SLOT
 
 
 func _gear_item_name(id: String) -> String:
@@ -2674,7 +2720,17 @@ func _apply_gear() -> void:
 		return
 	var id: String = entry.item
 	var slot: String = Equipment.item(id)[1]
-	if slot == "武器":
+	if slot == Equipment.SOUL_SLOT:
+		var index := soul_slots.find(uid)
+		if index >= 0:
+			soul_slots[index] = 0
+		else:
+			var empty := soul_slots.find(0)
+			if empty < 0:
+				return
+			soul_slots[empty] = uid
+		_sync_equipment()
+	elif slot == "武器":
 		preferred_weapons[id] = uid
 		_sync_equipment(id)
 	else:
@@ -2690,7 +2746,7 @@ func _apply_gear() -> void:
 func _ask_destroy_item() -> void:
 	pending_destroy_uid = _selected_gear_uid()
 	var entry := _inventory_item(pending_destroy_uid)
-	if entry.is_empty():
+	if entry.is_empty() or not Bestiary.soul(entry.item).is_empty():
 		return
 	destroy_dialog.dialog_text = tr("GEAR_CONFIRM_DISCARD") % _entry_name(entry)
 	destroy_dialog.popup_centered()

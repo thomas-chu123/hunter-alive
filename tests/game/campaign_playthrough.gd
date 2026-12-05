@@ -36,15 +36,14 @@ func run() -> void:
 		if not verify(await defeat(enemy), "defeated " + species):
 			return
 		if species == "lizard":
-			if not ruins.collected_souls.has("lizard"):
+			if ruins._first_item("lizard") == 0:
 				await go_to(drop_x("lizard"))
 				await frames(20)
-			for slot in range(ruins.collected_souls.size()):
-				if hunter.equipped_soul == "lizard":
-					break
-				await tap("hunt_equip")
-				await frames(3)
-			if not verify(hunter.equipped_soul == "lizard", "collected and equipped wing soul"):
+			ruins._set_gear_open(true)
+			ruins.gear_list.select(ruins.gear_uids.find(ruins._first_item("lizard")))
+			ruins._apply_gear()
+			ruins._set_gear_open(false)
+			if not verify(hunter.equipped_souls.has("lizard"), "collected and equipped wing soul"):
 				return
 	if not verify(await walk_to(753), "reached east edge of broken bridge"):
 		return
@@ -67,7 +66,7 @@ func run() -> void:
 		return
 	if not await camp_reload():
 		return
-	if not verify(ruins.lantern_found and hunter.equipped_soul == "lizard", "Continue restores lantern and wing soul"):
+	if not verify(ruins.lantern_found and hunter.equipped_souls.has("lizard"), "Continue restores lantern and wing soul"):
 		return
 	if not verify(await walk_to(1590, 6), "passed the illuminated physical gate"):
 		return

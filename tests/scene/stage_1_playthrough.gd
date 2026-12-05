@@ -51,18 +51,17 @@ func run() -> void:
 		if not await defeat(enemy):
 			verify(false, "combat: " + enemy.species)
 			return
-		if not ruins.collected_souls.has("lizard") and ruins._has_drop("lizard"):
+		if ruins._first_item("lizard") == 0 and ruins._has_drop("lizard"):
 			for drop in ruins.drops:
 				if drop.kind == "lizard":
 					await go_to(drop.at.x)
 					break
 			await frames(20)
-			for slot in range(ruins.collected_souls.size()):
-				await tap("hunt_equip")
-				await frames(2)
-				if hunter.equipped_soul == "lizard":
-					break
-			if not verify(hunter.equipped_soul == "lizard", "collected and equipped wing soul"):
+			ruins._set_gear_open(true)
+			ruins.gear_list.select(ruins.gear_uids.find(ruins._first_item("lizard")))
+			ruins._apply_gear()
+			ruins._set_gear_open(false)
+			if not verify(hunter.equipped_souls.has("lizard"), "collected and equipped wing soul"):
 				return
 	if not verify(ruins.guardian_felled, "guardian defeated with weapon inputs"):
 		return

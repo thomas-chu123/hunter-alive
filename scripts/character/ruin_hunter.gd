@@ -64,7 +64,8 @@ var shallow_water := false
 var equipped_weapon := ""
 var attack_weapon := "hunter_knife"
 var unlocked_weapons: Array[String] = []
-var equipped_soul := ""
+const SOUL_SLOT_COUNT := 3
+var equipped_souls: Array[String] = []
 var knife_level := 0
 var bow_level := 0
 var stolen_blade := false
@@ -211,7 +212,7 @@ func _physics_process(delta: float) -> void:
 	walking = Input.is_action_pressed("hunt_walk")
 
 	wall_holding = (
-		not prop_climbing and equipped_soul == "spider" and Input.is_action_pressed("hunt_soul")
+		not prop_climbing and equipped_souls.has("spider") and Input.is_action_pressed("hunt_soul")
 		and direction != 0 and _can_grip_wall(direction)
 	)
 	if prop_climbing:
@@ -235,7 +236,7 @@ func _physics_process(delta: float) -> void:
 		air_jump_effect_left = AIR_JUMP_EFFECT_DURATION
 
 	gliding = (
-		not prop_climbing and equipped_soul == "lizard" and Input.is_action_pressed("hunt_soul")
+		not prop_climbing and not wall_holding and equipped_souls.has("lizard") and Input.is_action_pressed("hunt_soul")
 		and not is_on_floor() and velocity.y > 0
 	)
 	if gliding:

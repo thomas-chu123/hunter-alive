@@ -25,8 +25,9 @@ func run() -> void:
 	# Stage 1 exercises the temple's full input route. Begin this fixture at its exit.
 	level.hunter.bow_level = 2
 	level.hunter.with_bow = true
-	level.collected_souls.append("lizard")
-	level.hunter.equipped_soul = "lizard"
+	level._grant_equipment("lizard")
+	level.soul_slots[0] = level._first_item("lizard")
+	level._sync_equipment()
 	level.guardian_felled = true
 	await stand(level, level.landscape.portals[0].global_position.x)
 	await tap("hunt_interact")
@@ -36,7 +37,7 @@ func run() -> void:
 	await scene_changed
 	level = current_scene
 	check(level.region == Campaign.Region.CORRIDOR and Save.read().state.region == Campaign.Region.CORRIDOR, "corridor transition saves its arrival checkpoint")
-	check(level.hunter.with_bow and level.hunter.bow_level == 2 and level.hunter.equipped_soul == "lizard", "weapon and wing soul survive the transition")
+	check(level.hunter.with_bow and level.hunter.bow_level == 2 and level.hunter.equipped_souls.has("lizard"), "weapon and wing soul survive the transition")
 	await view()
 	check(level.landscape.get_node("Darkness").visible and not level.landscape.light_gates[0].get_node("Collision").disabled,
 		"dark waterway blocks passage before collecting its lantern")

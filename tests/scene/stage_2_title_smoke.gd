@@ -29,8 +29,9 @@ func run() -> void:
 		check(ruins.scene_file_path == Campaign.ENTRY_SCENE,
 			"New Game opens the configured forest entry")
 		ruins.materials = 7
-		ruins.collected_souls.append("lizard")
-		ruins.hunter.equipped_soul = "lizard"
+		ruins._grant_equipment("lizard")
+		ruins.soul_slots[0] = ruins._first_item("lizard")
+		ruins._sync_equipment()
 		ruins.hunter.bow_level = 2
 		ruins.hunter.with_bow = true
 		await at_camp(ruins)
@@ -61,7 +62,7 @@ func run() -> void:
 	await scene_changed
 	var restored = current_scene
 	check(restored.scene_file_path == Campaign.ENTRY_SCENE, "Continue returns to the forest entry")
-	check(restored.materials == 7 and restored.hunter.equipped_soul == "lizard", "Continue restores materials and wing soul")
+	check(restored.materials == 7 and restored.hunter.equipped_souls.has("lizard"), "Continue restores materials and wing soul")
 	check(restored.hunter.with_bow and restored.hunter.bow_level == 2, "Continue restores weapon selection and upgrades")
 	await hold_view()
 	quit(1 if failed else 0)

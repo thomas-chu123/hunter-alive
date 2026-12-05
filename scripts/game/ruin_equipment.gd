@@ -1,5 +1,10 @@
 extends RefCounted
 
+const Bestiary := preload("res://scripts/character/ruin_bestiary.gd")
+const SOUL_SLOT := "soul"
+const SOUL_DROP_CELLS := {"lizard": 2, "spider": 3}
+const SOUL_ATLAS := preload("res://assets/items/misc/world_drops.png")
+const SOUL_CELL_SIZE := 40
 const Armory := preload("res://scripts/game/ruin_armory.gd")
 
 
@@ -12,6 +17,13 @@ static func _entry(id: String) -> Dictionary:
 
 
 static func item(id: String) -> Array:
+	var soul := Bestiary.soul(id)
+	if not soul.is_empty():
+		return [
+			TranslationServer.translate("SOUL_NAME") % TranslationServer.translate(soul.name),
+			SOUL_SLOT,
+			TranslationServer.translate(soul.hint),
+		]
 	var entry := _entry(id)
 	return [] if entry.is_empty() else [
 		TranslationServer.translate(entry.name),
@@ -21,6 +33,10 @@ static func item(id: String) -> Array:
 
 
 static func icon(id: String) -> Texture2D:
+	if not Bestiary.soul(id).is_empty():
+		var cell := int(SOUL_DROP_CELLS.get(id, SOUL_DROP_CELLS.lizard))
+		return ImageTexture.create_from_image(SOUL_ATLAS.get_image().get_region(
+			Rect2i(cell * SOUL_CELL_SIZE, 0, SOUL_CELL_SIZE, SOUL_CELL_SIZE)))
 	var entry := _entry(id)
 	return null if entry.is_empty() else load(entry.icon) as Texture2D
 
@@ -37,6 +53,8 @@ static func catalog_ids() -> Array[String]:
 
 
 static func ranked_icon(id: String, rank: int) -> Texture2D:
+	if not Bestiary.soul(id).is_empty():
+		rank = 1
 	if id.is_empty():
 		return null
 	var key := "%s:%d" % [id, rank]

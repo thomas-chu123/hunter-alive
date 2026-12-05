@@ -25,7 +25,11 @@ func run() -> void:
 	var hunter := level.hunter
 	var gate: StaticBody2D = level.landscape.light_gates[0]
 	var barrier: CollisionShape2D = gate.get_node("Collision")
-	hunter.equipped_soul = "spider"
+	level._grant_equipment("spider")
+	level._grant_equipment("lizard")
+	level.soul_slots[0] = level._first_item("spider")
+	level.soul_slots[1] = level._first_item("lizard")
+	level._sync_equipment()
 	hunter.position = Vector2(1380, 539)
 	level.camera.zoom = Vector2.ONE * 1.9
 	level.camera.position.y = -115
