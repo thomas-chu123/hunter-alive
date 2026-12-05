@@ -1579,7 +1579,10 @@ func _set_shop_open(open: bool) -> void:
 		catalog.shuffle()
 		shop_offers = PackedStringArray(catalog.slice(0, SHOP_STOCK_SIZE))
 	_update_shop()
-	(shop_buy_items if shop_buy_items.item_count > 0 else shop_leave).grab_focus()
+	if shop_buy_items.item_count > 0:
+		shop_buy_items.grab_focus()
+	else:
+		shop_leave.grab_focus()
 
 
 func _shop_rank() -> int:

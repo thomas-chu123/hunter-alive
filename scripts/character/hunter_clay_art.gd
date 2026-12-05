@@ -54,8 +54,8 @@ static func draw_attack(canvas: Node2D, weapon: String, progress: float, facing:
 		crouching: bool, step: int) -> void:
 	var height := CROUCH_ATTACK_HEIGHT if crouching else 1.0
 	if weapon in BOWS:
-		var frame := 0 if progress < 0.19 else (1 if progress < Art.release_point(weapon, true) else (2 if progress < 0.86 else 3))
-		draw_pose(canvas, weapon, "bow", frame, facing, -PI * 0.5, Vector2.ZERO, frame == 1, height)
+		var bow_frame := 0 if progress < 0.19 else (1 if progress < Art.release_point(weapon, true) else (2 if progress < 0.86 else 3))
+		draw_pose(canvas, weapon, "bow", bow_frame, facing, -PI * 0.5, Vector2.ZERO, bow_frame == 1, height)
 		return
 	var frame := attack_frame(weapon, progress)
 	var action := "cast" if weapon in STAVES else ("heavy" if weapon in HEAVY_WEAPONS else "slash")
