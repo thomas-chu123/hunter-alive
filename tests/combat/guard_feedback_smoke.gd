@@ -49,12 +49,14 @@ func check_attack(level: Ruins, species: String, weapon: String, recovering: boo
 	var damage := monster.max_health - monster.health
 	var passed := false
 	if blocked:
-		passed = damage == 0 and effects.guard_voice.playing and effects.sparks.size() == 1 \
+		passed = monster.frozen_left == 0.0 and damage == 0 and effects.guard_voice.playing and effects.sparks.size() == 1 \
 			and effects.sparks[0].tint == HitEffects.GUARD_TINT and effects.shockwaves.size() == 1 \
 			and effects.shockwaves[0].tint == HitEffects.GUARD_TINT and effects.explosions.is_empty() \
 			and effects.bursts.is_empty() and monster.blade_flash_left == 0.0
 	else:
 		passed = damage == 1 and not effects.guard_voice.playing
+		if weapon == "scribe_staff":
+			passed = passed and monster.frozen_left > 0.0
 		if weapon == "ember_staff":
 			passed = passed and effects.explosions.size() == 1 and effects.fire_voice.playing
 	failures += int(not passed)
@@ -72,7 +74,6 @@ func attack(level: Ruins, monster: Monster, weapon: String) -> void:
 			level._arrow_hits_monster(sweep,
 				{"direction": 1.0, "damage": 1, "weapon": weapon, "spell": weapon == "ember_staff", "hit_ids": []})
 		"scribe_staff":
-			level.glyphs.append({"at": monster.position, "left": 0.01, "damage": 1, "direction": 1.0})
-			level._update_glyphs(0.02)
+			level._hit_monster(monster, 1, false, monster.body_hitbox().get_center(), 1.0, true, weapon, 0, 1.0)
 		_:
 			level._attack(level.hunter.position + Vector2(14, -30), 1.0, false, 1, weapon)

@@ -22,7 +22,7 @@
 
 區域陣列的順序對應存檔的數字編號，既有區域應保留順序及 ID。音樂以相同區域 ID 連結。`final_boss` 可填入最終階段的音檔路徑，留空會延續當區頭目曲目。陷阱場景透過 `cycle_profile` 選擇週期，每個實例可在 Inspector 將 `cycle_seconds` 設為正值覆寫。地形、怪物與道具的位置由 TileMap 編輯。
 
-調整弓箭或火球時，從裝備的 `projectile` 找到同檔 `projectiles` 的對應項目；速度乘上壽命為無碰撞時的射程。`scribe_staff.glyph.hitbox` 使用相對於符印落點的 `[x, y, 寬, 高]`。石匣的區域鍵沿用戰役 ID，裝備清單填入裝備 ID，每筆清單的 ID 應唯一。
+調整弓箭、火球或冰塊時，從裝備的 `projectile` 找到同檔 `projectiles` 的對應項目；速度乘上壽命為無碰撞時的射程。碑文魔法杖的 `ice_counts` 與 `freeze_chances` 依裝備等級 L1 到 L5 排列，凍結持續時間由 `freeze_duration` 設定。石匣的區域鍵沿用戰役 ID，裝備清單填入裝備 ID，每筆清單的 ID 應唯一。
 
 單一區域可在 `campaign/campaign.json` 的區域項目加入 `presentation`，只填要覆寫的欄位。單一物種可在 `monsters/monsters.json` 加入 `motion_rules` 覆寫 `monsters/monster_rules.json` 的移動規則。密室規則位於 `campaign/stage_rules.json` 的 `stages.ruins_1`。
 

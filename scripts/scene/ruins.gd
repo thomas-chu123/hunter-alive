@@ -61,7 +61,6 @@ var drops: Array[Dictionary] = []
 var pickup_feedback: Array[Dictionary] = []
 var arrows: Array[Dictionary] = []
 var enemy_projectile_layer: Node2D
-var glyphs: Array[Dictionary] = []
 var fang_target: Monster
 var fang_hits := 0
 var soul_slots: Array[int] = []
@@ -373,7 +372,6 @@ func _physics_process(delta: float) -> void:
 	hunter.shallow_water = stage == 0 and region == Campaign.Region.CORRIDOR and hunter.position.y > 522.0 and hunter.position.x > 1580 and hunter.position.x < 2220
 	_update_arrows(delta)
 	combat_camera.update_combat(delta, enemies, _hostile_projectile_near_hunter())
-	_update_glyphs(delta)
 	_collect_drops()
 	if Input.is_action_just_pressed("hunt_interact") and Engine.get_physics_frames() > camp_closed_frame:
 		_interact()
@@ -510,19 +508,21 @@ func _attack(origin: Vector2, direction: float, ranged: bool, damage: int, weapo
 
 func _cast(origin: Vector2, direction: float, weapon: String) -> void:
 	hit_effects.release_weapon(weapon)
-	if weapon == "scribe_staff":
-		var glyph: Dictionary = Armory.WEAPONS.scribe_staff.glyph
-		var x := clampf(origin.x + direction * float(glyph.forward_distance), glyph.min_x, glyph.max_x)
-		var vertical_ray := PhysicsRayQueryParameters2D.create(Vector2(x, origin.y), Vector2(x, origin.y + float(glyph.ground_probe)), 1)
-		var ground := get_world_2d().direct_space_state.intersect_ray(vertical_ray)
-		if not ground.is_empty():
-			glyphs.append({"at": ground.position, "left": glyph.delay, "damage": hunter.weapon_damage(weapon), "direction": direction})
-		return
-	# Sweep from just in front of the hunter on the first tick so the staff
-	# cannot launch a fireball through a wall or enemy between the body and tip.
-	var shot: Dictionary = Armory.catalog.projectiles[Equipment.ITEMS.ember_staff.projectile]
+	var projectile: String = Armory.WEAPONS.scribe_staff.projectile if weapon == "scribe_staff" else Equipment.ITEMS.ember_staff.projectile
+	var shot: Dictionary = Armory.catalog.projectiles[projectile]
+	# Sweep between the hunter and the staff tip on the first tick.
 	var cast_start := Vector2(hunter.position.x + direction * float(shot.cast_start_offset), origin.y)
-	arrows.append({"at": origin, "direction": direction, "damage": hunter.weapon_damage(weapon), "left": shot.lifetime,
+	var damage := hunter.weapon_damage(weapon)
+	if weapon == "scribe_staff":
+		var rank := hunter.item_rank(weapon)
+		var count := Armory.scribe_ice_count(rank)
+		for index in range(count):
+			var angle := (float(index) - (count - 1) * 0.5) * float(shot.spread)
+			arrows.append({"at": origin, "direction": direction, "heading": Vector2(direction, 0).rotated(angle),
+				"damage": damage, "left": shot.lifetime, "ice": true, "spell": true, "weapon": weapon,
+				"cast_start": cast_start, "freeze_chance": Armory.scribe_freeze_chance(rank)})
+		return
+	arrows.append({"at": origin, "direction": direction, "damage": damage, "left": shot.lifetime,
 		"speed": shot.speed, "height": shot.height,
 		"spell": true, "weapon": weapon, "hit_ids": [], "cast_start": cast_start})
 
@@ -545,23 +545,100 @@ func _hostile_projectile_near_hunter() -> bool:
 	return false
 
 
-func _update_glyphs(delta: float) -> void:
-	for index in range(glyphs.size() - 1, -1, -1):
-		var glyph := glyphs[index]
-		glyph.left -= delta
-		if glyph.left > 0:
+func _update_ice(ice: Dictionary, delta: float) -> bool:
+	var shot: Dictionary = Armory.catalog.projectiles[Armory.WEAPONS.scribe_staff.projectile]
+	var space := get_world_2d().direct_space_state
+	var at: Vector2 = ice.at
+	var heading: Vector2 = ice.heading
+	var from: Vector2 = ice.get("cast_start", at)
+	var target := instance_from_id(int(ice.get("target_id", 0))) as Monster if ice.has("target_id") else null
+	if not _ice_target_visible(target, at, space):
+		target = null
+		ice.erase("target_id")
+		var nearest := float(shot.seek_range) ** 2
+		for enemy: Monster in enemies:
+			var offset := enemy.body_hitbox().get_center() - at
+			var distance := offset.length_squared()
+			if distance < nearest and heading.dot(offset) > 0.0 and _ice_target_visible(enemy, at, space):
+				target = enemy
+				nearest = distance
+		if target != null:
+			ice.target_id = target.get_instance_id()
+	if target != null and not ice.has("cast_start"):
+		var angle := heading.angle_to(target.body_hitbox().get_center() - at)
+		var turn := float(shot.turn_speed) * delta
+		heading = heading.rotated(clampf(angle, -turn, turn))
+	ice.erase("cast_start")
+	ice.heading = heading
+	var to := at + heading * float(shot.speed) * delta
+	var wall := space.intersect_ray(PhysicsRayQueryParameters2D.create(from, to, 1))
+	if not wall.is_empty():
+		to = wall.position
+	if _ice_hits_monster(from, to, float(shot.radius), ice):
+		return true
+	ice.at = to
+	ice.left -= delta
+	return not wall.is_empty() or ice.left <= 0.0
+
+
+func _ice_target_visible(monster: Monster, at: Vector2, space: PhysicsDirectSpaceState2D) -> bool:
+	return is_instance_valid(monster) and not monster.is_queued_for_deletion() and monster.health > 0 and (
+		space.intersect_ray(PhysicsRayQueryParameters2D.create(at, monster.body_hitbox().get_center(), 1)).is_empty())
+
+
+func _ice_hits_monster(from: Vector2, to: Vector2, radius: float, ice: Dictionary) -> bool:
+	var nearest: Monster
+	var nearest_distance := INF
+	var point := Vector2.ZERO
+	var hits_weapon := false
+	for monster: Monster in enemies:
+		if monster.health <= 0 or monster.is_queued_for_deletion():
 			continue
-		var area := Bestiary.rectangle(Armory.WEAPONS.scribe_staff.glyph.hitbox)
-		area.position += Vector2(glyph.at)
-		for enemy: Monster in enemies.duplicate():
-			if enemy.body_hitbox().intersects(area):
-				_hit_monster(enemy, glyph.damage, false, enemy.position - Vector2(0, 24), glyph.direction, true, "scribe_staff")
-		glyphs.remove_at(index)
+		var bounds := monster.body_hitbox().grow(radius)
+		var impact: Variant = _ice_contact(from, to, bounds)
+		var weapon_hit := false
+		if monster.armed and monster.windup > 0.0:
+			var weapon_impact: Variant = _ice_contact(from, to, monster.weapon_hitbox().grow(radius))
+			if weapon_impact != null and (impact == null or from.distance_squared_to(weapon_impact) <= from.distance_squared_to(impact)):
+				impact = weapon_impact
+				weapon_hit = true
+		if impact == null:
+			continue
+		var distance := from.distance_squared_to(impact)
+		if distance < nearest_distance and _ice_target_visible(monster, from, get_world_2d().direct_space_state):
+			nearest = monster
+			nearest_distance = distance
+			point = impact
+			hits_weapon = weapon_hit
+	if nearest == null:
+		return false
+	var direction := signf(point.x - from.x)
+	if is_zero_approx(direction):
+		direction = ice.direction
+	_hit_monster(nearest, ice.damage, hits_weapon, point, direction, true, "scribe_staff", 0, ice.freeze_chance)
+	return true
+
+
+func _ice_contact(from: Vector2, to: Vector2, bounds: Rect2) -> Variant:
+	if bounds.has_point(from):
+		return from
+	var corners := [bounds.position, Vector2(bounds.end.x, bounds.position.y), bounds.end,
+		Vector2(bounds.position.x, bounds.end.y)]
+	var nearest: Variant = null
+	for index in range(corners.size()):
+		var contact: Variant = Geometry2D.segment_intersects_segment(from, to, corners[index], corners[(index + 1) % corners.size()])
+		if contact != null and (nearest == null or from.distance_squared_to(contact) < from.distance_squared_to(nearest)):
+			nearest = contact
+	return nearest
 
 
 func _update_arrows(delta: float) -> void:
 	for index in range(arrows.size() - 1, -1, -1):
 		var arrow := arrows[index]
+		if arrow.get("ice", false):
+			if _update_ice(arrow, delta):
+				arrows.remove_at(index)
+			continue
 		var from: Vector2 = arrow.get("cast_start", arrow.at)
 		arrow.erase("cast_start")
 		var spell: bool = arrow.get("spell", false)
@@ -637,7 +714,7 @@ func _arrow_hits_monster(hitbox: Rect2, arrow: Dictionary) -> int:
 
 
 func _hit_monster(monster: Monster, damage: int, weapon_hit: bool, point: Vector2, direction: float,
-		projectile: bool = false, weapon: String = "", blade_step: int = 0) -> void:
+		projectile: bool = false, weapon: String = "", blade_step: int = 0, freeze_chance: float = 0.0) -> void:
 	var result := monster.receive_hit(damage, weapon_hit, projectile, weapon, direction)
 	if not projectile and not monster.is_queued_for_deletion():
 		var push: Dictionary = monster.combat.get("recovery_push", {})
@@ -648,6 +725,8 @@ func _hit_monster(monster: Monster, damage: int, weapon_hit: bool, point: Vector
 	if result == Monster.HitResult.BLOCKED:
 		hit_effects.guard_impact(point, direction)
 		return
+	if result == Monster.HitResult.DAMAGED and monster.health > 0 and freeze_chance > 0.0 and randf() < freeze_chance:
+		monster.freeze_for(float(Armory.WEAPONS.scribe_staff.freeze_duration))
 	var is_short_blade := weapon in Hunter.SHORT_BLADES
 	var effective_step := blade_step if is_short_blade else (3 if weapon in ["root_blade", "tide_hammer", "gate_halberd", "sluice_spear"] else 0)
 	if monster.health > 0 and is_instance_valid(combat_camera):
@@ -1162,7 +1241,6 @@ func _retry() -> void:
 	enemies.clear()
 	boss = null
 	arrows.clear()
-	glyphs.clear()
 	hit_effects.clear()
 	# A disarmed guardian stays dead after victory. Keep its unclaimed weapon reachable.
 	var blade: Dictionary = Bestiary.loot.guardian_blade
@@ -1263,17 +1341,19 @@ func _draw_enemy_projectiles() -> void:
 
 
 func _draw() -> void:
-	for glyph in glyphs:
-		var center: Vector2 = glyph.at - Vector2(0, 9)
-		var charge := 1.0 - float(glyph.left) / float(Armory.WEAPONS.scribe_staff.glyph.delay)
-		draw_circle(center, 26.0, Color(0.31, 0.64, 0.92, 0.08 + charge * 0.15))
-		draw_arc(center, 22.0, -PI * 0.5, TAU * charge - PI * 0.5, 32, Color("#bbebff"), 2.2, true)
-		draw_arc(center, 33.0, 0, TAU, 32, Color("#9cc9ee"), 1.1, true)
-		for mark in range(6):
-			var ray := Vector2.from_angle(TAU * mark / 6.0 + charge)
-			draw_line(center + ray * 27.0, center + ray * 32.0, Color("#9cc9ee"), 2.0, true)
 	for projectile: Dictionary in arrows:
 		var at: Vector2 = projectile.at
+		if projectile.get("ice", false):
+			var heading: Vector2 = projectile.heading
+			draw_line(at - heading * 24.0, at, Color("#74d9f2b0"), 4.0, true)
+			var axis := heading.orthogonal()
+			var corners := PackedVector2Array([at - heading * 8 - axis * 5, at + heading * 1 - axis * 8,
+				at + heading * 9 - axis * 3, at + heading * 6 + axis * 7, at - heading * 6 + axis * 6])
+			draw_colored_polygon(corners, Color("#84dcf0"))
+			draw_colored_polygon(PackedVector2Array([corners[0], corners[1], corners[2], at]), Color("#dafaff"))
+			draw_polyline(PackedVector2Array([corners[0], corners[1], corners[2], corners[3],
+				corners[4], corners[0]]), Color("#e8fcff"), 1.2, true)
+			continue
 		if projectile.get("spell", false):
 			var heading := Vector2(projectile.direction, 0)
 			for spark in range(8):
@@ -2676,7 +2756,12 @@ func _show_gear(index: int) -> void:
 	gear_values.visible = not gear_values.text.is_empty()
 	gear_armor.visible = slot not in ["武器", Equipment.SOUL_SLOT]
 	gear_armor.text = tr("GEAR_ARMOR_REDUCTION") % [rank, hunter.armor_reduction()]
-	gear_detail.text = tr("GEAR_EFFECT") + str(Equipment.item(id)[2])
+	var description: String = Equipment.item(id)[2]
+	if id == "scribe_staff":
+		description += "\n" + tr("GEAR_SCRIBE_STAFF_RANK") % [
+			Armory.scribe_ice_count(rank), roundi(Armory.scribe_freeze_chance(rank) * 100.0),
+			Armory.WEAPONS.scribe_staff.freeze_duration]
+	gear_detail.text = tr("GEAR_EFFECT") + description
 	var soul_full := slot == Equipment.SOUL_SLOT and not equipped and not soul_slots.has(0)
 	gear_apply.disabled = (slot == "武器" and equipped) or soul_full
 	gear_apply.text = tr("GEAR_UNEQUIP") if equipped and not gear_apply.disabled else tr("GEAR_EQUIP")

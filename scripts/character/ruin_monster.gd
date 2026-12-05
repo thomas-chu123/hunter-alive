@@ -49,6 +49,7 @@ var facing := -1.0
 var age := 0.0
 var flash := 0.0
 var blade_flash_left := 0.0
+var frozen_left := 0.0
 var actor_art: Node2D
 var flash_material: ShaderMaterial
 var recovery := 0.0
@@ -200,15 +201,31 @@ func _exit_tree() -> void:
 		attack_voice.stop()
 
 
+func freeze_for(seconds: float) -> void:
+	if health <= 0 or seconds <= 0.0:
+		return
+	if frozen_left <= 0.0:
+		step_voice.stop()
+		attack_voice.stop()
+	frozen_left = maxf(frozen_left, seconds)
+	actor_art.queue_redraw()
+	queue_redraw()
+
+
 func _physics_process(delta: float) -> void:
 	if health <= 0:
 		return
-	age += delta
 	flash = maxf(flash - delta, 0)
 	if blade_flash_left > 0.0:
 		blade_flash_left = maxf(blade_flash_left - delta, 0.0)
 		if blade_flash_left == 0.0:
 			actor_art.material = null
+	if frozen_left > 0.0:
+		frozen_left = maxf(frozen_left - delta, 0.0)
+		actor_art.queue_redraw()
+		queue_redraw()
+		return
+	age += delta
 	actor_art.queue_redraw()
 	hit_left = maxf(hit_left - delta, 0.0)
 	recoil = move_toward(recoil, 0.0, delta * 38.0)
@@ -397,6 +414,8 @@ func flash_blade_hit() -> void:
 
 func _draw_actor() -> void:
 	var tint := Color(1.23, 1.16, 1.07) if flash > 0 else Color.WHITE
+	if frozen_left > 0.0:
+		tint = Color("#a4e6ff")
 	var pose := _attack_pose()
 	var unarmed := not armed and attack.has("unarmed")
 	var action_sheet: Texture2D = sprites.get("action_unarmed" if unarmed else "action")
@@ -482,7 +501,10 @@ func _draw() -> void:
 		var color: Array = aura.color
 		draw_arc(Bestiary.vector(aura.center) * boss_scale, float(aura.radius) * boss_scale, 0, TAU, 48,
 			Color(color[0], color[1], color[2], color[3]), 3, true)
-	_draw_attack_effect(size)
+	if frozen_left > 0.0:
+		_draw_ice_shell()
+	else:
+		_draw_attack_effect(size)
 	if boss_scale == 1.0 and (absf(target.position.x - position.x) < 310.0 or health < max_health):
 		var caption := "Lv.%d  %d/%d" % [level, health, max_health]
 		var typeface := ThemeDB.fallback_font
@@ -494,6 +516,21 @@ func _draw() -> void:
 		draw_rect(bar, Color("#172c2a"))
 		bar.size.x *= float(health) / max_health
 		draw_rect(bar, Color("#d2a06c"))
+
+
+func _draw_ice_shell() -> void:
+	var size := body_size * boss_scale
+	var points := PackedVector2Array([Vector2(-0.52, -0.05), Vector2(-0.61, -0.68), Vector2(-0.38, -1.02),
+		Vector2(0.31, -1.10), Vector2(0.58, -0.79), Vector2(0.60, -0.22), Vector2(0.34, 0.04)])
+	for index in range(points.size()):
+		points[index] *= size
+	draw_colored_polygon(points, Color("#72d7f275"))
+	draw_colored_polygon(PackedVector2Array([points[0], points[1], points[2], Vector2(-0.20, -0.58) * size]),
+		Color("#d8fbff99"))
+	draw_colored_polygon(PackedVector2Array([points[3], points[4], points[5], Vector2(0.28, -0.66) * size]),
+		Color("#b5f2ff99"))
+	points.append(points[0])
+	draw_polyline(points, Color("#d8faff"), 1.6, true)
 
 
 func _transition_frame() -> int:

@@ -116,19 +116,10 @@
       "reach": 0.0,
       "style": "spell",
       "icon": "res://assets/items/weapon/scribe_staff.tres",
-      "glyph": {
-        "forward_distance": 129,
-        "min_x": 54,
-        "max_x": 3230,
-        "ground_probe": 280,
-        "delay": 0.46,
-        "hitbox": [
-          -54,
-          -64,
-          108,
-          69
-        ]
-      }
+      "projectile": "ice",
+      "ice_counts": [1, 1, 2, 2, 3],
+      "freeze_chances": [0.15, 0.20, 0.25, 0.30, 0.35],
+      "freeze_duration": 1.5
     },
     "gate_halberd": {
       "name": "GEAR_GATE_HALBERD_NAME",
@@ -263,6 +254,15 @@
       "speed": 850,
       "lifetime": 0.55,
       "height": 8
+    },
+    "ice": {
+      "speed": 510,
+      "lifetime": 0.95,
+      "radius": 7,
+      "turn_speed": 7.5,
+      "seek_range": 380,
+      "spread": 0.24,
+      "cast_start_offset": 15
     },
     "ember": {
       "speed": 710,
