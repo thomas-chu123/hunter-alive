@@ -2,26 +2,14 @@ extends RefCounted
 
 const Art := preload("res://scripts/character/hunter_weapon_art.gd")
 const Config := preload("res://scripts/game/config_table.gd")
-const ATLAS_PATH := "res://assets/characters/hunter/clay_body.png"
+const SHEET_DIRECTORY := "res://assets/characters/hunter/clay_body/"
 const CELL := Vector2i(416, 320)
 const ORIGIN := Vector2(208, 300)
-const GRID := Vector2i(8, 10)
 const COLUMNS := 4
 const DENSITY := 4.0
 const GLIDE_DENSITY := 3.0
 const CROUCH_ATTACK_HEIGHT := 0.8
 
-# Each action starts at the indicated grid cell. Four consecutive frames occupy one row.
-const LAYOUT := {
-	"idle": Vector2i(0, 0), "walk": Vector2i(0, 1),
-	"run": Vector2i(0, 2), "sprint": Vector2i(0, 3),
-	"jump": Vector2i(0, 4), "land": Vector2i(0, 5),
-	"crouch_walk": Vector2i(0, 6), "crouch": Vector2i(0, 7),
-	"hurt": Vector2i(0, 8), "sprint_start": Vector2i(0, 9),
-	"roll": Vector2i(4, 0), "rope": Vector2i(4, 2), "glide": Vector2i(4, 3),
-	"slash": Vector2i(4, 4), "heavy": Vector2i(4, 5),
-	"bow": Vector2i(4, 6), "cast": Vector2i(4, 7),
-}
 const HEAVY_WEAPONS := ["sluice_spear", "tide_hammer", "gate_halberd"]
 const BOWS := ["hunter_bow", "thorn_bow"]
 const STAVES := ["ember_staff", "scribe_staff"]
@@ -31,7 +19,7 @@ const CAST_ANGLES := [-1.36, -1.62, -0.54, -1.04]
 const REST_ANGLES := {"sluice_spear": -0.72, "tide_hammer": -0.58, "gate_halberd": -0.72,
 	"scribe_staff": -0.80}
 
-static var atlas: Texture2D
+static var _textures: Dictionary[String, Texture2D]
 static var hands := Config.read("characters/hunter_clay_hands")
 
 
@@ -85,10 +73,15 @@ static func attack_frame(weapon: String, progress: float) -> int:
 	return 2 if progress < lerpf(release, 1.0, 0.4) else 3
 
 
-static func frame_region(action: String, frame: int) -> Rect2:
-	var first: Vector2i = LAYOUT[action]
+static func texture_for(action: String) -> Texture2D:
+	if not _textures.has(action):
+		_textures[action] = load(SHEET_DIRECTORY + action + ".png") as Texture2D
+	return _textures[action]
+
+
+static func frame_region(frame: int) -> Rect2:
 	var cell := Vector2i(frame % COLUMNS, floori(float(frame) / COLUMNS))
-	return Rect2(Vector2((first + cell) * CELL), Vector2(CELL))
+	return Rect2(Vector2(cell * CELL), Vector2(CELL))
 
 
 static func hand_at(action: String, frame: int) -> Vector2:
@@ -102,14 +95,13 @@ static func density_for(action: String) -> float:
 
 static func draw_pose(canvas: Node2D, weapon: String, action: String, frame: int, facing: float,
 		angle: float, offset: Vector2, drawn: bool = false, height: float = 1.0) -> void:
-	if atlas == null:
-		atlas = load(ATLAS_PATH) as Texture2D
-	var region := frame_region(action, frame)
+	var texture := texture_for(action)
+	var region := frame_region(frame)
 	var density := density_for(action)
 	var body := Rect2(-ORIGIN / density, region.size / density)
 	var draw_scale := Vector2(facing, height)
 	canvas.draw_set_transform(offset, 0.0, draw_scale)
-	canvas.draw_texture_rect_region(atlas, body, region)
+	canvas.draw_texture_rect_region(texture, body, region)
 	canvas.draw_set_transform(Vector2.ZERO)
 	if weapon == "unarmed" or not hands.has(action):
 		return
@@ -121,15 +113,15 @@ static func draw_pose(canvas: Node2D, weapon: String, action: String, frame: int
 		angle = ((hand_at("heavy_support", frame) - grip) * local_scale).angle()
 	Art.draw_equipped_weapon(canvas, weapon, grip * local_scale + local_offset, angle, facing, nock)
 	canvas.draw_set_transform(offset, 0.0, draw_scale)
-	_draw_hand(canvas, region, body.position, grip, density)
+	_draw_hand(canvas, texture, region, body.position, grip, density)
 	if action == "heavy":
-		_draw_hand(canvas, region, body.position, hand_at("heavy_support", frame), density)
+		_draw_hand(canvas, texture, region, body.position, hand_at("heavy_support", frame), density)
 	elif drawn:
-		_draw_hand(canvas, region, body.position, hand_at("bow_draw", frame), density)
+		_draw_hand(canvas, texture, region, body.position, hand_at("bow_draw", frame), density)
 	canvas.draw_set_transform(Vector2.ZERO)
 
 
-static func _draw_hand(canvas: Node2D, region: Rect2, origin: Vector2, grip: Vector2, density: float) -> void:
+static func _draw_hand(canvas: Node2D, texture: Texture2D, region: Rect2, origin: Vector2, grip: Vector2, density: float) -> void:
 	var hand := Rect2((grip * density + ORIGIN).round() - Vector2(11, 11), Vector2(22, 22))
-	canvas.draw_texture_rect_region(atlas, Rect2(origin + hand.position / density, hand.size / density),
+	canvas.draw_texture_rect_region(texture, Rect2(origin + hand.position / density, hand.size / density),
 		Rect2(region.position + hand.position, hand.size))

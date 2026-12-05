@@ -2462,7 +2462,7 @@ func _build_gear_portrait(parent: HBoxContainer) -> void:
 	gear_portrait = TextureRect.new()
 	gear_portrait.name = "HunterPortrait"
 	gear_portrait_base = AtlasTexture.new()
-	gear_portrait_base.atlas = load(HunterSprites.KNIFE_ATLAS_PATH) as Texture2D
+	gear_portrait_base.atlas = HunterSprites.knife_texture("idle")
 	gear_portrait_base.region = Rect2(104, 20, 208, 280)
 	gear_portrait_base.filter_clip = true
 	gear_portrait.texture = gear_portrait_base

@@ -1,13 +1,14 @@
 # 獵人動作圖集
 
-| 檔案 | 遊戲用途 |
+| 路徑 | 用途 |
 | --- | --- |
-| `hunter_knife/atlas.png` | 短刀專用 8×12 圖集。站姿與蹲姿攻擊各占一個 4×4 區塊。爬梯和攀牆也共用這張圖集的攀爬列。 |
-| `clay_body.png` | 共用的 8×10 黏土人物圖集，包含其他武器的持握、攻擊、移動與翼魂，以及所有武器共用的攀繩幀。 |
+| `hunter_knife/<動作>.png` | 短刀動作。爬梯和攀牆也共用 `climb.png`。 |
+| `clay_body/<動作>.png` | 其他武器共用的黏土身體動作。`rope.png` 供所有武器攀繩時使用。 |
+| `hunter_knife/atlas.png` | 對照用總覽。遊戲和裝備肖像讀取各動作的獨立圖檔。 |
 
-兩張圖集皆使用 416×320 px 的格子，動作以四欄為一組，從左到右逐列讀取。格子座標和錨點定義在 `scripts/character/hunter_sprites.gd` 與 `scripts/character/hunter_clay_art.gd`。
+每張動作圖使用 416×320 px 格子，四欄，從左至右、由上而下讀取。短刀站姿與蹲姿攻擊各 16 幀，短刀跑步與衝刺各 8 幀，兩套翻滾各 6 幀，其餘動作各 4 幀。翻滾第二列的最後兩格留空。角色往左時，遊戲會鏡射朝右的同一幀。
 
-其他武器的畫面由 Godot 疊合身體幀與裝備圖。武器來源由 `data/equipment/equipment.json` 指定，逐幀握點和繩索接觸點放在 `data/characters/hunter_clay_hands.json`。編修人物幀時應一併核對握點。
+圖格以 (208, 300) 作為繪製原點。共用身體會在遊戲中疊合裝備圖，逐幀握點及繩索接觸點在 `data/characters/hunter_clay_hands.json`。編修人物幀時應同步核對握點，短刀總覽圖也應隨短刀動作圖更新。
 
 ```sh
 godot --headless --path . --import

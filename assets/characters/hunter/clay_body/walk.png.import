@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cfu1v2nn3d46f"
-path="res://.godot/imported/clay_body.png-e0239b6e7da111c55256e4b6aed0103a.ctex"
+uid="uid://caa1sia05nu5b"
+path="res://.godot/imported/walk.png-969551897cd2d76213eb12bb2007ac61.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/characters/hunter/clay_body.png"
-dest_files=["res://.godot/imported/clay_body.png-e0239b6e7da111c55256e4b6aed0103a.ctex"]
+source_file="res://assets/characters/hunter/clay_body/walk.png"
+dest_files=["res://.godot/imported/walk.png-969551897cd2d76213eb12bb2007ac61.ctex"]
 
 [params]
 
