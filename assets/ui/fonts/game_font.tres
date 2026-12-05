@@ -4,6 +4,15 @@
 [ext_resource type="FontFile" path="res://assets/ui/fonts/noto_sans_sc.ttf" id="2_sc"]
 [ext_resource type="FontFile" path="res://assets/ui/fonts/noto_sans_jp.ttf" id="3_jp"]
 
+[sub_resource type="FontVariation" id="FontVariation_sc"]
+base_font = ExtResource("2_sc")
+variation_opentype = {"wght": 400}
+
+[sub_resource type="FontVariation" id="FontVariation_jp"]
+base_font = ExtResource("3_jp")
+variation_opentype = {"wght": 400}
+
 [resource]
 base_font = ExtResource("1_tc")
-fallbacks = Array[Font]([ExtResource("2_sc"), ExtResource("3_jp")])
+variation_opentype = {"wght": 400}
+fallbacks = Array[Font]([SubResource("FontVariation_sc"), SubResource("FontVariation_jp")])

@@ -20,7 +20,7 @@
   "first_upgrade_cost": 10,
   "upgrade_cost": 20,
   "level_cost_step": 10,
-  "bag_base": 10,
+  "bag_base": 15,
   "bag_per_level": 2,
   "salvage_per_rank": 2,
   "armor_per_point": 3,

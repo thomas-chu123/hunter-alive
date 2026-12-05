@@ -17,13 +17,16 @@ func _initialize() -> void:
 func run() -> void:
 	verify_tables()
 	await load_temple()
-	check(level.hunter.level == 0 and level.hunter.max_health() == 6 and level.inventory.size() == 2,
-		"new game starts at level 0 with two items in a ten-slot backpack")
+	check(level.hunter.level == 0 and level.hunter.max_health() == 6 and level.inventory.size() == 2
+		and Progression.bag_capacity(level.hunter.level) == 15 and not level._bag_full(),
+		"new game starts at level 0 with two items in a 15-slot backpack")
 	for rank in range(2, 6):
 		level._grant_equipment("hunter_knife", rank, true)
 	for id in ["sealed_cap", "reed_coat", "rune_gloves", "cliff_boots"]:
 		level._grant_equipment(id)
-	check(level.inventory.size() == 10 and level._bag_full(), "every individual item and equipped weapons use backpack slots")
+	for _slot in range(5):
+		level._grant_equipment("sealed_cap", 1, true)
+	check(level.inventory.size() == 15 and level._bag_full(), "every individual item and equipped weapons use backpack slots")
 	var gold_knife := find_uid("hunter_knife", 5)
 	var wood_knife := find_uid("hunter_knife", 1)
 
@@ -49,7 +52,7 @@ func run() -> void:
 	check(random_drop.rank == 1, "default hare drop keeps its +1 quality on the floor")
 	level.hunter.position.x = random_drop.at.x
 	await frames(30)
-	check(not find_rolled_drop().is_empty() and level.inventory.size() == 10 and level.soul_balance in [1, 2],
+	check(not find_rolled_drop().is_empty() and level.inventory.size() == 15 and level.soul_balance in [1, 2],
 		"a full bag leaves gear on the ground while still collecting a soul reward")
 	await key(KEY_I)
 	check(level.gear_menu.visible, "I opens the ranked inventory")
@@ -82,14 +85,14 @@ func run() -> void:
 	var destroy_uid := find_uid("cliff_boots", 1)
 	await select_gear(level.gear_uids.find(destroy_uid))
 	await click(level.destroy_item)
-	check(level.destroy_dialog.visible and level.inventory.size() == 10, "destroying an item requires confirmation")
+	check(level.destroy_dialog.visible and level.inventory.size() == 15, "destroying an item requires confirmation")
 	await view(54)
 	await key(KEY_ENTER)
 	await frames(8)
-	check(level._inventory_item(destroy_uid).is_empty() and level.inventory.size() == 9, "confirmed destruction frees one backpack slot")
+	check(level._inventory_item(destroy_uid).is_empty() and level.inventory.size() == 14, "confirmed destruction frees one backpack slot")
 	await key(KEY_I)
 	await frames(38)
-	check(find_rolled_drop().is_empty() and level.inventory.size() == 10 and find_uid(loot_id, 1) != 0,
+	check(find_rolled_drop().is_empty() and level.inventory.size() == 15 and find_uid(loot_id, 1) != 0,
 		"the blocked equipment drop can be picked up after freeing a slot")
 	# The workshop only accepts unequipped copies for salvage.
 	await key(KEY_I)
@@ -103,13 +106,13 @@ func run() -> void:
 	check(level.workshop_menu.visible, "Bruno opens the workshop progression controls")
 	check(level.workshop_level_up.text.contains("背包 +2"), "level-up preview shows two extra backpack slots")
 	await click(level.workshop_level_up)
-	check(level.workshop_stock.text.contains("背包 10/12"), "workshop displays the increased capacity immediately")
+	check(level.workshop_stock.text.contains("背包 15/17"), "workshop displays the increased capacity immediately")
 	check(level.hunter.level == 1 and level.hunter.max_health() == 7 and level.soul_balance == soul_reward + 110
-		and Progression.bag_capacity(level.hunter.level) == 12, "first level costs 10 souls, adds one HP and two slots")
+		and Progression.bag_capacity(level.hunter.level) == 17, "first level costs 10 souls, adds one HP and two slots")
 	await view(68)
 	await click(level.workshop_level_up)
 	check(level.hunter.level == 2 and level.soul_balance == soul_reward + 90 and level.hunter.max_health() == 8
-		and Progression.bag_capacity(level.hunter.level) == 14, "level two costs 20 souls and grows health and capacity")
+		and Progression.bag_capacity(level.hunter.level) == 19, "level two costs 20 souls and grows health and capacity")
 	select_camp(wood_knife)
 	await view(56)
 	await click(level.workshop_rank_up)
@@ -189,8 +192,8 @@ func verify_level_cap() -> void:
 	for _step in range(8):
 		level._level_up()
 	check(level.hunter.level == 10 and level.hunter.max_health() == 16
-		and Progression.bag_capacity(level.hunter.level) == 30 and level.soul_balance == 480
-		and level.workshop_level_up.disabled, "character caps at level 10 with 30 slots and escalating costs")
+		and Progression.bag_capacity(level.hunter.level) == 35 and level.soul_balance == 480
+		and level.workshop_level_up.disabled, "character caps at level 10 with 35 slots and escalating costs")
 
 
 func verify_legacy_save() -> void:
@@ -200,10 +203,10 @@ func verify_legacy_save() -> void:
 		"owned_equipment": items, "gear": {"頭部": "linen_hood"}, "weapon": "hunter_bow", "bow_level": 2,
 	})
 	await load_temple()
-	check(level.inventory.size() == 12 and level._bag_full() and level.hunter.level == 0
+	check(level.inventory.size() == 12 and not level._bag_full() and level.hunter.level == 0
 		and level.hunter.bow_level == 2 and level.hunter.weapon_damage("hunter_bow") == 3
 		and level.hunter.max_health() == 7 and find_uid("moss_vest", 1) != 0,
-		"legacy saves keep every item, old weapon upgrades and gear even when over the new capacity")
+		"legacy saves keep every item, old weapon upgrades and gear and can use the expanded backpack")
 
 
 func load_temple() -> void:

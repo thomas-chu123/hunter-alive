@@ -37,6 +37,7 @@ script = ExtResource("weather_view")
 layer = -1
 
 [node name="Temple" type="Sprite2D" parent="Backdrop" unique_id=423418799]
+texture_filter = 4
 position = Vector2(-110, 0)
 scale = Vector2(1.6500922, 1.2500001)
 texture = ExtResource("background")

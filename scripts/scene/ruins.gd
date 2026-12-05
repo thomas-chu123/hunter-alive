@@ -112,6 +112,7 @@ var spirit_status: Label
 var mana_status: Label
 var status_flags: Label
 var objective_label: Label
+var prompt_footer: PanelContainer
 var prompt_label: Label
 var notice_label: Label
 var end_screen: CenterContainer
@@ -147,6 +148,10 @@ var workshop_items: ItemList
 var workshop_selection: Label
 var workshop_rank_up: Button
 var pause_menu: CenterContainer
+var pause_options: PanelContainer
+var pause_controls: PanelContainer
+var pause_controls_button: Button
+var pause_controls_back: Button
 var pause_volume: HSlider
 var pause_previous_area: Button
 var pause_return_to_title: Button
@@ -354,6 +359,7 @@ func _process(delta: float) -> void:
 			_update_door_prompt(door)
 		if is_instance_valid(npc_balloon) or _service_menu_visible():
 			prompt_label.text = ""
+	prompt_footer.visible = not prompt_label.text.is_empty()
 	enemy_projectile_layer.queue_redraw()
 	queue_redraw()
 
@@ -403,7 +409,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if not completed and not restarting and event.is_action_pressed("ui_cancel"):
-		_set_pause_open(not pause_menu.visible)
+		if pause_controls.is_visible_in_tree():
+			_set_pause_controls_open(false)
+		else:
+			_set_pause_open(not pause_menu.visible)
 		get_viewport().set_input_as_handled()
 		return
 	if completed and event.is_action_pressed("hunt_interact"):
@@ -1375,22 +1384,17 @@ func _build_hud() -> void:
 	notice_label.offset_top = 118
 	notice_label.offset_bottom = 147
 
-	var footer := _panel(root)
-	footer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	footer.offset_left = 24
-	footer.offset_right = -24
-	footer.offset_top = -106
-	footer.offset_bottom = -20
-	var footer_rows := VBoxContainer.new()
-	footer.add_child(footer_rows)
+	prompt_footer = _panel(root)
+	prompt_footer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	prompt_footer.offset_left = 24
+	prompt_footer.offset_right = -24
+	prompt_footer.offset_top = -20
+	prompt_footer.offset_bottom = -20
+	prompt_footer.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	prompt_footer.hide()
 	prompt_label = _label(17, Color("#ffda9b"))
 	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	footer_rows.add_child(prompt_label)
-	var help := _label(15, Color("#b6c9bc"))
-	help.text = tr("HUD_CONTROLS")
-	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	footer_rows.add_child(help)
+	prompt_footer.add_child(prompt_label)
 
 	end_screen = CenterContainer.new()
 	root.add_child(end_screen)
@@ -2288,7 +2292,8 @@ func _build_gear_menu(root: Control) -> void:
 	gear_list.same_column_width = true
 	gear_list.max_text_lines = 1
 	gear_list.add_theme_font_override("font", font)
-	gear_list.add_theme_font_size_override("font_size", 14)
+	gear_list.add_theme_font_size_override("font_size", 16)
+	gear_list.add_theme_color_override("font_color", Color("#d8e4db"))
 	gear_list.add_theme_constant_override("h_separation", 5)
 	gear_list.add_theme_constant_override("v_separation", 5)
 	var selected := StyleBoxFlat.new()
@@ -2319,7 +2324,7 @@ func _build_gear_menu(root: Control) -> void:
 	gear_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gear_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	item_header.add_child(gear_name)
-	gear_slot = _label(13, Color("#adbfba"))
+	gear_slot = _label(14, Color("#c8d8cf"))
 	item_header.add_child(gear_slot)
 	_add_gear_divider(detail_rows)
 	gear_values = _label(15, Color("#f2e9d2"))
@@ -2327,7 +2332,7 @@ func _build_gear_menu(root: Control) -> void:
 	detail_rows.add_child(gear_values)
 	gear_armor = _label(15, Color("#f2e9d2"))
 	detail_rows.add_child(gear_armor)
-	gear_detail = _label(14, Color("#adbfba"))
+	gear_detail = _label(15, Color("#c8d8cf"))
 	gear_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail_rows.add_child(gear_detail)
 
@@ -2763,11 +2768,11 @@ func _build_pause_menu(root: Control) -> void:
 	pause_menu = CenterContainer.new()
 	root.add_child(pause_menu)
 	pause_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var panel := _panel(pause_menu)
-	panel.custom_minimum_size.x = 320
+	pause_options = _panel(pause_menu)
+	pause_options.custom_minimum_size.x = 320
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 10)
-	panel.add_child(rows)
+	pause_options.add_child(rows)
 	var heading := _label(24, Color("#ffe0a1"))
 	heading.text = tr("PAUSE_TITLE")
 	rows.add_child(heading)
@@ -2785,11 +2790,39 @@ func _build_pause_menu(root: Control) -> void:
 	rows.add_child(pause_fullscreen)
 	pause_volume.value_changed.connect(_apply_pause_settings.unbind(1))
 	pause_fullscreen.toggled.connect(_apply_pause_settings.unbind(1))
+	pause_controls_button = _service_button(rows, tr("PAUSE_CONTROLS"), _set_pause_controls_open.bind(true))
 	_service_button(rows, tr("PAUSE_RESUME"), _set_pause_open.bind(false))
 	if region > Campaign.Region.TEMPLE:
 		pause_previous_area = _service_button(rows, tr("PAUSE_PREVIOUS_CAMP"), _queue_region.bind(region - 1))
 	pause_return_to_title = _service_button(rows, tr("PAUSE_RETURN_TO_TITLE"), _return_to_title)
+	_build_pause_controls()
 	pause_menu.hide()
+
+
+func _build_pause_controls() -> void:
+	pause_controls = _panel(pause_menu)
+	pause_controls.custom_minimum_size.x = pause_options.custom_minimum_size.x
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 10)
+	pause_controls.add_child(rows)
+	var heading := _label(24, Color("#ffe0a1"))
+	heading.text = tr("PAUSE_CONTROLS")
+	rows.add_child(heading)
+	var controls := _label(16, Color("#d8e4d4"))
+	controls.text = tr("PAUSE_CONTROL_LIST")
+	controls.add_theme_constant_override("line_spacing", 4)
+	rows.add_child(controls)
+	pause_controls_back = _service_button(rows, tr("UI_BACK") + "  Esc", _set_pause_controls_open.bind(false))
+	pause_controls.hide()
+
+
+func _set_pause_controls_open(open: bool) -> void:
+	pause_options.visible = not open
+	pause_controls.visible = open
+	if open:
+		pause_controls_back.grab_focus()
+	else:
+		pause_controls_button.grab_focus()
 
 
 func _return_to_title() -> void:
@@ -2798,6 +2831,8 @@ func _return_to_title() -> void:
 
 func _set_pause_open(open: bool) -> void:
 	pause_menu.visible = open
+	pause_controls.hide()
+	pause_options.show()
 	_set_world_locked(open)
 	if open:
 		if pause_previous_area != null:
