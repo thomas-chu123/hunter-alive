@@ -95,7 +95,7 @@ func check_sustained_casting() -> void:
 	hunter.position = Vector2(1260, 539)
 	level.notice_left = 0.0
 	var casts: Array[float] = []
-	hunter.cast.connect(func(_origin: Vector2, direction: float, weapon: String) -> void:
+	hunter.cast.connect(func(_origin: Vector2, direction: float, weapon: String, _projectile_count: int) -> void:
 		if weapon == "ember_staff":
 			casts.append(direction))
 	await frames(30)

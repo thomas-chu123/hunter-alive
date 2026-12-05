@@ -35,7 +35,7 @@ func run() -> void:
 	# Exercise the normal projectile update away from terrain and enemies.
 	level.arrows.clear()
 	var origin := Vector2(500, -1500)
-	level._cast(origin, 1, "ember_staff")
+	level._cast(origin, 1, "ember_staff", 1)
 	var fireball: Dictionary = level.arrows.back()
 	fireball.erase("cast_start")
 	level._update_arrows(0.1)

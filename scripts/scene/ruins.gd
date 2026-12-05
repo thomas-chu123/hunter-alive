@@ -506,7 +506,7 @@ func _attack(origin: Vector2, direction: float, ranged: bool, damage: int, weapo
 			break
 
 
-func _cast(origin: Vector2, direction: float, weapon: String) -> void:
+func _cast(origin: Vector2, direction: float, weapon: String, projectile_count: int) -> void:
 	hit_effects.release_weapon(weapon)
 	var projectile: String = Armory.WEAPONS.scribe_staff.projectile if weapon == "scribe_staff" else Equipment.ITEMS.ember_staff.projectile
 	var shot: Dictionary = Armory.catalog.projectiles[projectile]
@@ -515,9 +515,8 @@ func _cast(origin: Vector2, direction: float, weapon: String) -> void:
 	var damage := hunter.weapon_damage(weapon)
 	if weapon == "scribe_staff":
 		var rank := hunter.item_rank(weapon)
-		var count := Armory.scribe_ice_count(rank)
-		for index in range(count):
-			var angle := (float(index) - (count - 1) * 0.5) * float(shot.spread)
+		for index in range(projectile_count):
+			var angle := (float(index) - (projectile_count - 1) * 0.5) * float(shot.spread)
 			arrows.append({"at": origin, "direction": direction, "heading": Vector2(direction, 0).rotated(angle),
 				"damage": damage, "left": shot.lifetime, "ice": true, "spell": true, "weapon": weapon,
 				"cast_start": cast_start, "freeze_chance": Armory.scribe_freeze_chance(rank)})
@@ -2793,7 +2792,9 @@ func _gear_item_values(id: String, rank: int) -> String:
 			if Equipment.item(id)[1] != "武器":
 				return ""
 			var stats := tr("GEAR_DAMAGE_PERIOD") % [hunter.weapon_damage(id, rank), hunter.weapon_period(id)]
-			if id in ["ember_staff", "scribe_staff"]:
+			if id == "scribe_staff":
+				stats += tr("GEAR_MAX_MANA_COST") % Armory.scribe_ice_count(rank)
+			elif id == "ember_staff":
 				stats += tr("GEAR_MANA_COST") % Hunter.STAFF_MANA_COST
 			return stats
 

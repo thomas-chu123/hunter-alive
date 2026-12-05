@@ -1,7 +1,7 @@
 extends CharacterBody2D
 
 signal attacked(origin: Vector2, facing: float, ranged: bool, damage: int, weapon: String)
-signal cast(origin: Vector2, direction: float, weapon: String)
+signal cast(origin: Vector2, direction: float, weapon: String, projectile_count: int)
 signal damaged(source_x: float, damage: int, effect: String)
 signal defeated
 
@@ -365,14 +365,19 @@ func _nearby_climb_prop(direction: float) -> ClimbableProp:
 
 func _start_requested_attack() -> void:
 	var wants_attack := attack_buffer_left > 0 or Input.is_action_pressed("hunt_attack")
-	if wants_attack and attack_left <= 0 and hurt_left <= 0 and (not with_staff or mana >= STAFF_MANA_COST):
-		attack_buffer_left = 0.0
-		attack_with_bow = with_bow
-		attack_with_staff = with_staff
-		attack_weapon = selected_weapon()
-		attack_duration = weapon_period(attack_weapon)
-		attack_left = attack_duration
-		attack_queued = true
+	if not wants_attack or attack_left > 0 or hurt_left > 0:
+		return
+	var weapon := selected_weapon()
+	var minimum_mana := 1 if weapon == "scribe_staff" else STAFF_MANA_COST
+	if with_staff and mana < minimum_mana:
+		return
+	attack_buffer_left = 0.0
+	attack_with_bow = with_bow
+	attack_with_staff = with_staff
+	attack_weapon = weapon
+	attack_duration = weapon_period(attack_weapon)
+	attack_left = attack_duration
+	attack_queued = true
 
 
 func _release_attack() -> void:
@@ -380,10 +385,17 @@ func _release_attack() -> void:
 	if attack_queued and attack_left <= hit_at:
 		attack_queued = false
 		if attack_with_staff:
-			mana -= STAFF_MANA_COST
+			var projectile_count := 1
+			var mana_cost := STAFF_MANA_COST
+			if attack_weapon == "scribe_staff":
+				projectile_count = mini(mana, Armory.scribe_ice_count(item_rank(attack_weapon)))
+				mana_cost = projectile_count
+			if mana_cost > mana or projectile_count <= 0:
+				return
+			mana -= mana_cost
 			var progress := 1.0 - attack_left / attack_duration
 			var focus := ClayArt.cast_tip(attack_weapon, progress, facing, crouching)
-			cast.emit(position + focus, facing, attack_weapon)
+			cast.emit(position + focus, facing, attack_weapon, projectile_count)
 		else:
 			var damage := weapon_damage(attack_weapon)
 			var height := 21.0 if crouching else 30.0

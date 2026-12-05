@@ -105,22 +105,19 @@ func check_scribe_ice() -> void:
 	var chances := [0.15, 0.20, 0.25, 0.30, 0.35]
 	for rank in range(1, 6):
 		hunter.item_ranks["scribe_staff"] = rank
-		level._cast(origin, 1.0, "scribe_staff")
-		check(level.arrows.size() == counts[rank - 1] and level.arrows.all(func(ice):
+		await fire_scribe_ice(4)
+		var count: int = counts[rank - 1]
+		check(hunter.mana == 4 - count and level.arrows.size() == count and level.arrows.all(func(ice):
 			return ice.ice and is_equal_approx(ice.freeze_chance, chances[rank - 1])),
-			"staff rank %d launches %d ice chunks with %d%% freeze per hit" % [
-				rank, counts[rank - 1], roundi(chances[rank - 1] * 100.0)])
+			"rank %d spends %d mana for %d ice chunks at %d%% freeze per hit" % [
+				rank, count, count, roundi(chances[rank - 1] * 100.0)])
 		level.arrows.clear()
-
+	for mana in [3, 2, 1, 0]:
+		await fire_scribe_ice(mana)
+		check(hunter.mana == 0 and level.arrows.size() == mana and (mana > 0 or hunter.attack_left == 0.0),
+			"rank 5 with %d mana launches exactly %d ice chunks" % [mana, mana])
+		level.arrows.clear()
 	hunter.item_ranks["scribe_staff"] = 1
-	var mana := hunter.mana
-	Input.action_press("hunt_attack")
-	await frames(1)
-	Input.action_release("hunt_attack")
-	await frames(35)
-	check(hunter.mana == mana - 1 and level.arrows.size() == 1 and level.arrows.front().ice,
-		"normal attack consumes one mana and releases ice")
-	level.arrows.clear()
 
 	level._add_monster("lizard", origin.x + 170, origin.y + 100)
 	var target := level.enemies.back() as Monster
@@ -135,7 +132,7 @@ func check_scribe_ice() -> void:
 	wall.add_child(collider)
 	level.add_child(wall)
 	await frames(2)
-	level._cast(origin, 1.0, "scribe_staff")
+	level._cast(origin, 1.0, "scribe_staff", 1)
 	level.arrows.front().freeze_chance = 1.0
 	await frames(28)
 	check(target.health == 20 and target.frozen_left == 0.0 and level.arrows.is_empty(),
@@ -143,7 +140,7 @@ func check_scribe_ice() -> void:
 	wall.queue_free()
 	await frames(2)
 
-	level._cast(origin, 1.0, "scribe_staff")
+	level._cast(origin, 1.0, "scribe_staff", 1)
 	var ice: Dictionary = level.arrows.front()
 	ice.freeze_chance = 1.0
 	await frames(12)
@@ -161,6 +158,17 @@ func check_scribe_ice() -> void:
 	await frames(50)
 	check(target.frozen_left == 0.0 and target.age > age_before,
 		"enemy AI resumes after thawing")
+
+
+func fire_scribe_ice(mana: int) -> void:
+	level.hunter.respawn(Vector2(1255, 539))
+	await frames(4)
+	level.hunter.mana = mana
+	level.hunter.mana_recovery_left = level.hunter.MANA_RECOVERY_INTERVAL
+	Input.action_press("hunt_attack")
+	await frames(1)
+	Input.action_release("hunt_attack")
+	await frames(35)
 
 
 func check_attack_footing() -> void:
@@ -266,7 +274,7 @@ func _on_attack(_origin: Vector2, _facing: float, ranged: bool, _damage: int, we
 	_observe_release(weapon)
 
 
-func _on_cast(_origin: Vector2, _facing: float, weapon: String) -> void:
+func _on_cast(_origin: Vector2, _facing: float, weapon: String, _projectile_count: int) -> void:
 	var spawned: bool = not level.arrows.is_empty() and level.arrows.back().spell \
 		and level.arrows.back().get("ice", false) == (weapon == "scribe_staff")
 	check(spawned, "staff creates its own spell: " + weapon)
