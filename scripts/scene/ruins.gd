@@ -530,8 +530,9 @@ func _launch_enemy_projectile(origin: Vector2, direction: float, attack: Diction
 	var speed := float(attack.speed)
 	arrows.append({"at": origin, "direction": direction, "damage": int(attack.damage),
 		"left": (float(attack.trigger_range) + float(Bestiary.rules.combat.projectile_range_padding)) / speed, "hostile": attack.kind,
-		"speed": speed, "radius": float(attack.extent), "element": attack.element, "origin_x": origin.x})
-	var tint := EnemyEffects.element_color(attack.element)
+		"speed": speed, "radius": float(attack.extent), "element": attack.element, "origin_x": origin.x,
+		"status_chance": float(attack.get("status_chance", 0.0))})
+	var tint := EnemyEffects.projectile_color(attack.kind, attack.element)
 	hit_effects.play_event("enemy_launch", origin, direction, tint)
 
 
@@ -659,7 +660,7 @@ func _update_arrows(delta: float) -> void:
 				var sight := PhysicsRayQueryParameters2D.create(from, Vector2(hunter.position.x, from.y), 1)
 				hit = get_world_2d().direct_space_state.intersect_ray(sight).is_empty()
 				if hit:
-					hunter.hurt(hunter.position.x - arrow.direction, arrow.damage, hostile)
+					hunter.hurt(hunter.position.x - arrow.direction, arrow.damage, hostile, arrow.status_chance)
 		else:
 			var height: float = arrow.height
 			hitbox = Rect2(minf(from.x, to.x), from.y - height * 0.5, absf(to.x - from.x), height)
@@ -677,7 +678,7 @@ func _update_arrows(delta: float) -> void:
 				var point := to
 				if hit:
 					point.x = clampf(hunter.position.x, minf(from.x, to.x), maxf(from.x, to.x))
-				var tint := EnemyEffects.element_color(arrow.element)
+				var tint := EnemyEffects.projectile_color(hostile, arrow.element)
 				hit_effects.play_event("enemy_impact", point, arrow.direction, tint, arrow.radius)
 			arrows.remove_at(index)
 		else:
@@ -914,7 +915,7 @@ func _show_pickup(text: String, color: Color = Color("#ffe0a1")) -> void:
 
 
 func _interact() -> void:
-	if hunter.door_action or _service_menu_visible() or is_instance_valid(npc_balloon):
+	if hunter.door_action or hunter.web_left > 0.0 or _service_menu_visible() or is_instance_valid(npc_balloon):
 		return
 	var door := _find_door()
 	var npc := _near_npc(door)
@@ -1216,6 +1217,8 @@ func _near_cache() -> bool:
 
 
 func _on_hunter_damaged(source_x: float, damage: int, effect: String) -> void:
+	if effect == "poison_tick":
+		return
 	var dir := signf(hunter.position.x - source_x)
 	if dir == 0.0:
 		dir = 1.0
@@ -2107,6 +2110,10 @@ func _update_hud() -> void:
 		flags.append(tr("PACK_FULL"))
 	if hunter.pollen_left > 0:
 		flags.append(tr("HUD_POLLEN_SLOW"))
+	if hunter.poison_ticks > 0:
+		flags.append(tr("HUD_POISONED"))
+	if hunter.web_left > 0.0:
+		flags.append(tr("HUD_WEBBED"))
 	if region == Campaign.Region.CORRIDOR and lantern_found:
 		flags.append(tr("ITEM_TIDE_LANTERN"))
 	status_flags.text = "    ".join(flags)

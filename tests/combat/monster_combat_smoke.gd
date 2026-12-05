@@ -116,7 +116,7 @@ func check_dodges() -> void:
 	await wait_for_windup(spider)
 	reset_hunter(860)
 	await frames(43)
-	check(level.hunter.health == level.hunter.max_health(), "moving behind a winding-up melee leaves the hunter unharmed")
+	check(level.hunter.health == level.hunter.max_health(), "moving behind the winding-up spider avoids its projectile")
 	remove_enemy(spider)
 
 	label.text = "閃避驗證｜移出火印範圍"

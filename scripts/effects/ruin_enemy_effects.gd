@@ -94,11 +94,56 @@ static func _crescent(canvas: Node2D, pivot: Vector2, middle: float, half_arc: f
 	canvas.draw_colored_polygon(outer, tint)
 
 
+static func projectile_color(kind: String, element: String) -> Color:
+	match kind:
+		"poison":
+			return Color("#99df4a")
+		"spider_web":
+			return Color("#f4f9ff")
+	return element_color(element)
+
+
+static func draw_web(canvas: Node2D, at: Vector2, size: Vector2, alpha: float = 1.0) -> void:
+	var ink := Color("#f4f9ff")
+	const SPOKES := 10
+	var hub := at + size * Vector2(-0.13, -0.22)
+	var rim := PackedVector2Array()
+	for index in range(SPOKES):
+		var angle := float(index) * TAU / SPOKES
+		rim.append(at + Vector2.from_angle(angle) * size)
+		canvas.draw_line(hub, rim[index], Color(ink, alpha * 0.84), 1.05, true)
+	canvas.draw_colored_polygon(rim, Color("#8ba4bd", alpha * 0.21))
+	for ring in range(1, 5):
+		var thread := PackedVector2Array()
+		for index in range(SPOKES):
+			var next := (index + 1) % SPOKES
+			var radius := float(ring) / 4.0
+			thread.append(hub.lerp(rim[index], radius))
+			thread.append(hub.lerp(rim[index].lerp(rim[next], 0.5), radius * 0.86))
+		thread.append(thread[0])
+		canvas.draw_polyline(thread, Color("#34434f", alpha * 0.62), 2.5, true)
+		canvas.draw_polyline(thread, Color(ink, alpha * 0.94), 1.05, true)
+
+
 static func bolt(canvas: Node2D, at: Vector2, direction: float, element: String,
 		kind: String, radius: float, distance: float, age: float) -> void:
-	var color := element_color(element)
-	var size := maxf(radius, 8.0)
 	var heading := Vector2(direction, 0.0)
+	if kind == "spider_web":
+		var spread := lerpf(0.55, 1.0, clampf(distance / 65.0, 0.0, 1.0))
+		draw_web(canvas, at, Vector2(radius * 1.28, radius) * spread)
+		return
+	var color := projectile_color(kind, element)
+	if kind == "poison":
+		for index in range(6):
+			var trail := float(index) / 5.0
+			var point := at - heading * minf(distance, radius * 4.0) * trail
+			point.y += sin(trail * 11.0 + age * 30.0) * radius * trail * 0.7
+			var drop := radius * lerpf(1.0, 0.22, trail)
+			canvas.draw_circle(point, drop, Color(color.darkened(0.45), 1.0 - trail * 0.47), true, -1, true)
+			canvas.draw_circle(point + Vector2(-direction, -1.5), drop * 0.66,
+				Color(color, 1.0 - trail * 0.55), true, -1, true)
+		return
+	var size := maxf(radius, 8.0)
 	var length := minf(distance, 48.0 + size * 3.0)
 	var tail := at - heading * length
 	_halo(canvas, at, size * 2.55, color, 0.88)

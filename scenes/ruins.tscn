@@ -14,7 +14,7 @@
 [ext_resource type="TileSet" uid="uid://con8hl5nkiqgu" path="res://assets/environment/terrain/terrain_tileset.tres" id="terrain_tileset"]
 [ext_resource type="PackedScene" path="res://assets/environment/traps/trap_tilemap.tscn" id="traps"]
 [ext_resource type="Script" uid="uid://dv2qvlf6cnqw4" path="res://scripts/scene/temple_vault.gd" id="vault"]
-[ext_resource type="Script" path="res://scripts/weather/weather_view.gd" id="weather_view"]
+[ext_resource type="Script" uid="uid://b5bedkubh512x" path="res://scripts/weather/weather_view.gd" id="weather_view"]
 
 [node name="GloamForest" type="Node2D" unique_id=813475917]
 script = ExtResource("vault")
@@ -22,10 +22,10 @@ stage = 1
 auto_place_braziers = false
 metadata/weather_environment = "outdoor"
 
-[node name="Weather" type="CanvasLayer" parent="."]
-layer = 1
+[node name="Weather" type="CanvasLayer" parent="." unique_id=654565532]
 
-[node name="WeatherView" type="Control" parent="Weather"]
+[node name="WeatherView" type="Control" parent="Weather" unique_id=1034242226]
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -38,16 +38,16 @@ script = ExtResource("weather_view")
 layer = -1
 
 [node name="Temple" type="Sprite2D" parent="Backdrop" unique_id=904466127]
-texture_filter = 4
 modulate = Color(0.7882353, 0.9098039, 1, 0.58431375)
+texture_filter = 4
 position = Vector2(-106, 0)
 scale = Vector2(0.826, 0.826)
 texture = ExtResource("forest")
 centered = false
 
-[node name="Sunlight" type="DirectionalLight2D" parent="."]
-enabled = false
+[node name="Sunlight" type="DirectionalLight2D" parent="." unique_id=74623374]
 rotation = -0.55850536
+enabled = false
 color = Color(1, 0.88, 0.66, 1)
 energy = 0.48
 shadow_enabled = true
@@ -87,7 +87,7 @@ tile_set = ExtResource("props_tileset")
 [node name="Monster" type="TileMapLayer" parent="Landscape" unique_id=1181560276]
 editor_description = "Paint monster spawn points. Place ground monsters on the floor grid line."
 position = Vector2(-10, -10)
-tile_map_data = PackedByteArray("AAAoAPb/AAAAAAAABwAiAAEAAAAAAAAACABnAO//AAAAAAAABAA9AOn/AAAAAAAADwAkAA4AAAAAAAAAAQA2ABkAAAAAAAAAAgA9ABkAAAAAAAAACAAjABoAAAAAAAAAAQA7AAwAAAAAAAAAAwBrAAIAAAAAAAAACgBvAA4AAAAAAAAABwA=")
+tile_map_data = PackedByteArray("AAAoAPb/AAAAAAAABwAiAAEAAAAAAAAACABnAO//AAAAAAAABAA9AOn/AAAAAAAADwA2ABkAAAAAAAAAAgA9ABkAAAAAAAAACAAjABoAAAAAAAAAAQA7AAwAAAAAAAAAAwBrAAIAAAAAAAAACgBvAA4AAAAAAAAABwAcAAIAAgAAAAAAAQAtAAIAAgAAAAAAAQAzAA4AAgAAAAAAAQANAA0ABQAAAAAAFgAVAA0ABQAAAAAAFQAkAA0ABQAAAAAAFAAxAAwABQAAAAAAEwAoAAwABQAAAAAAEgAoAAEABQAAAAAAEQAyAAAABQAAAAAAEABJAAwABQAAAAAADwBUAA4ABQAAAAAADgBbAA0ABQAAAAAADQBYAAEABQAAAAAADABAAA0ABQAAAAAACQBHAAAABQAAAAAACABoAA0ABQAAAAAABQB0AAsABQAAAAAAAwBcABkABQAAAAAAAQBmABkABQAAAAAAAgA=")
 tile_set = ExtResource("monster_tileset")
 
 [node name="RoomWalls" type="TileMapLayer" parent="Landscape" unique_id=1468705321]
@@ -104,9 +104,9 @@ tile_set = ExtResource("interior_fixtures_tileset")
 collision_enabled = false
 
 [node name="NPC" type="TileMapLayer" parent="Landscape" unique_id=1457017744]
+texture_filter = 2
 position = Vector2(0, -10)
 scale = Vector2(0.25, 0.25)
-texture_filter = 2
 tile_map_data = PackedByteArray("AAAEABsAAAAAAAAAAAAmABsAAAABAAEAAAASABsAAAAEAAAAAAAiABsAAAABAAAAAAAsABsAAAACAAAAAAA=")
 tile_set = ExtResource("npc_tileset")
 collision_enabled = false

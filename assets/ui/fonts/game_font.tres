@@ -1,18 +1,24 @@
-[gd_resource type="FontVariation" format=3]
+[gd_resource type="FontVariation" format=3 uid="uid://mopbvh72vxd"]
 
-[ext_resource type="FontFile" path="res://assets/npc/noto_sans_tc.ttf" id="1_tc"]
-[ext_resource type="FontFile" path="res://assets/ui/fonts/noto_sans_sc.ttf" id="2_sc"]
-[ext_resource type="FontFile" path="res://assets/ui/fonts/noto_sans_jp.ttf" id="3_jp"]
+[ext_resource type="FontFile" uid="uid://dm5a8ujrthael" path="res://assets/npc/noto_sans_tc.ttf" id="1_tc"]
+[ext_resource type="FontFile" uid="uid://s1w2avpnjuin" path="res://assets/ui/fonts/noto_sans_sc.ttf" id="2_sc"]
+[ext_resource type="FontFile" uid="uid://du4ab6jn5ig64" path="res://assets/ui/fonts/noto_sans_jp.ttf" id="3_jp"]
 
 [sub_resource type="FontVariation" id="FontVariation_sc"]
 base_font = ExtResource("2_sc")
-variation_opentype = {"wght": 400}
+variation_opentype = {
+"wght": 400
+}
 
 [sub_resource type="FontVariation" id="FontVariation_jp"]
 base_font = ExtResource("3_jp")
-variation_opentype = {"wght": 400}
+variation_opentype = {
+"wght": 400
+}
 
 [resource]
-base_font = ExtResource("1_tc")
-variation_opentype = {"wght": 400}
 fallbacks = Array[Font]([SubResource("FontVariation_sc"), SubResource("FontVariation_jp")])
+base_font = ExtResource("1_tc")
+variation_opentype = {
+"wght": 400
+}

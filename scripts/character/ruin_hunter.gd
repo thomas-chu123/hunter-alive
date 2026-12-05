@@ -13,6 +13,9 @@ const WeaponArt := preload("res://scripts/character/hunter_weapon_art.gd")
 const TrapArt := preload("res://scripts/trap/trap_art.gd")
 const ClimbableProp := preload("res://assets/environment/props/traversal/climbable_prop.gd")
 const Config := preload("res://scripts/game/config_table.gd")
+const EnemyEffects := preload("res://scripts/effects/ruin_enemy_effects.gd")
+const WEB_DURATION := 1.5
+const POISON_TICKS := 3
 const AIR_JUMP_EFFECT_DURATION := 0.24
 const SPRINT_START_DURATION := 0.18
 const CROUCH_WALK_FRAME_DISTANCE := 7.0
@@ -60,6 +63,9 @@ var pollen_left := 0.0
 var leech_left := 0.0
 var leech_tick := 0.0
 var mud_left := 0.0
+var poison_ticks := 0
+var poison_tick_left := 0.0
+var web_left := 0.0
 var shallow_water := false
 var equipped_weapon := ""
 var attack_weapon := "hunter_knife"
@@ -129,11 +135,15 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if is_physics_processing() and health > 0 and not door_action and roll_left <= 0.0 and event.is_action_pressed("hunt_attack"):
+	if is_physics_processing() and health > 0 and not door_action and web_left <= 0.0 and roll_left <= 0.0 and event.is_action_pressed("hunt_attack"):
 		attack_buffer_left = ATTACK_BUFFER
 
 
 func _physics_process(delta: float) -> void:
+	if health <= 0:
+		return
+
+	_update_spider_status(delta)
 	if health <= 0:
 		return
 
@@ -168,7 +178,9 @@ func _physics_process(delta: float) -> void:
 	var wants_sprint := not is_zero_approx(direction) and Input.is_action_pressed("hunt_sprint")
 	var new_sprint_request := wants_sprint and not sprint_requested
 	sprint_requested = wants_sprint
-	if door_action:
+	if door_action or web_left > 0.0:
+		if web_left > 0.0:
+			invincible_left = maxf(invincible_left - delta, 0.0)
 		crouch_walk_distance = 0.0
 		knife_stride_phase = 0.0
 		velocity.x = 0.0
@@ -441,7 +453,7 @@ func _update_crouch(requested: bool, force_stand: bool = false) -> void:
 		rise_left = 0.08
 
 
-func hurt(source_x: float, damage: int = 1, effect: String = "") -> void:
+func hurt(source_x: float, damage: int = 1, effect: String = "", status_chance: float = 0.0) -> void:
 	if invincible_left > 0 or health <= 0:
 		return
 	if effect != "leech" and roll_left > float(tuning.roll_duration) - float(tuning.roll_invincible_seconds):
@@ -483,7 +495,41 @@ func hurt(source_x: float, damage: int = 1, effect: String = "") -> void:
 	var force := 270.0
 	if (effect == "spray" and gear.get("頭部") == "sealed_cap") or (effect == "ram" and gear.get("腿部") == "ram_boots"):
 		force *= Armory.WEAR.sealed_cap.knockback_multiplier if effect == "spray" else Armory.WEAR.ram_boots.knockback_multiplier
-	velocity = Vector2(signf(position.x - source_x) * force, -240)
+	if web_left <= 0.0:
+		velocity = Vector2(signf(position.x - source_x) * force, -240)
+	if status_chance <= 0.0 or randf() >= status_chance:
+		return
+	match effect:
+		"poison":
+			poison_tick_left = 1.0
+			poison_ticks = POISON_TICKS
+		"spider_web":
+			web_left = WEB_DURATION
+			velocity = Vector2.ZERO
+			gliding = false
+			wall_holding = false
+			jump_grace = 0.0
+			queue_redraw()
+
+
+func _update_spider_status(delta: float) -> void:
+	if web_left > 0.0:
+		web_left = maxf(0.0, web_left - delta)
+		queue_redraw()
+	if poison_ticks <= 0:
+		return
+	poison_tick_left -= delta
+	while poison_ticks > 0 and poison_tick_left <= 0.000001:
+		poison_ticks -= 1
+		poison_tick_left += 1.0
+		health -= 1
+		damaged.emit(position.x, 1, "poison_tick")
+		if health <= 0:
+			poison_ticks = 0
+			web_left = 0.0
+			queue_redraw()
+			defeated.emit()
+			return
 
 
 func max_health(loadout: Dictionary = gear) -> int:
@@ -514,6 +560,10 @@ func rest() -> void:
 	pollen_left = 0.0
 	mud_left = 0.0
 	leech_left = 0.0
+	poison_ticks = 0
+	poison_tick_left = 0.0
+	web_left = 0.0
+	queue_redraw()
 
 
 func apply_pollen() -> void:
@@ -650,6 +700,12 @@ func _draw() -> void:
 		draw_polyline(PackedVector2Array([center + Vector2(-width, -4.0), center + Vector2(-width * 0.5, 0.0),
 			center + Vector2(width * 0.5, 0.0), center + Vector2(width, -4.0)]), color, 2.0, true)
 	_draw_hunter()
+	if web_left > 0.0:
+		var height := CROUCH_HEIGHT if crouching else STANDING_HEIGHT
+		var center := Vector2(0, -height * 0.5)
+		var size := Vector2(21, height * 0.54)
+		var alpha := minf(1.0, web_left * 10.0)
+		EnemyEffects.draw_web(self, center, size, alpha)
 	if electric_hit_left > 0.0:
 		var frame := TrapArt.Frame.ARC if int(electric_hit_left * 30.0) % 2 == 0 else TrapArt.Frame.ARC_ALT
 		TrapArt.paint(self, frame, collider.position, Vector2(49, 65),

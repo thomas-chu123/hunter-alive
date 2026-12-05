@@ -395,7 +395,16 @@ func _update_strike() -> void:
 		if _attack_value("mode") == "bolt":
 			var outlet := Vector2(monster.facing * float(monster.attack.outlet[0]), float(monster.attack.outlet[1]))
 			if monster._terrain_ray(Vector2(0, outlet.y), outlet).is_empty():
-				monster.launched.emit(monster.position + outlet, monster.facing, monster.attack)
+				var attack: Dictionary = monster.attack
+				var variants: Array = attack.get("projectile_variants", [])
+				if not variants.is_empty():
+					attack = attack.merged(variants.pick_random(), true)
+					if attack.has("status_scaling"):
+						var scaling: Dictionary = attack.status_scaling
+						var level_progress := inverse_lerp(1.0, float(scaling.max_level), monster.level)
+						var progress_to_cap := clampf(level_progress, 0.0, 1.0)
+						attack.status_chance = lerpf(float(attack.status_chance), float(scaling.max_chance), progress_to_cap)
+				monster.launched.emit(monster.position + outlet, monster.facing, attack)
 				monster._attack_sound()
 		else:
 			monster.can_hit = true

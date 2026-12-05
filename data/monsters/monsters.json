@@ -13,12 +13,19 @@
       "collider_height": 29
     },
     "attack": {
-      "kind": "fang",
+      "kind": "poison",
       "name": "MONSTER_SPIDER_ATTACK_NAME",
-      "mode": "melee",
+      "mode": "bolt",
       "element": "wood",
-      "trigger_range": 74,
-      "extent": 68,
+      "trigger_range": 210,
+      "extent": 9,
+      "speed": 510,
+      "outlet": [15, -19],
+      "status_scaling": {"max_level": 5, "max_chance": 0.5},
+      "projectile_variants": [
+        {"kind": "poison", "status_chance": 0.35},
+        {"kind": "spider_web", "status_chance": 0.4, "speed": 390, "extent": 13}
+      ],
       "windup": 0.32,
       "active": 0.46,
       "recovery": 0.47,
