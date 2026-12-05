@@ -9,8 +9,7 @@ const CombatCamera := preload("res://scripts/scene/ruin_combat_camera.gd")
 const Landscape := preload("res://scripts/scene/ruin_landscape.gd")
 const CampSave := preload("res://scripts/game/camp_save.gd")
 const Preferences := preload("res://scripts/game/game_preferences.gd")
-const HunterAnimation := preload("res://scripts/character/hunter_animation.gd")
-const WeaponArt := preload("res://scripts/character/hunter_weapon_art.gd")
+const HunterSprites := preload("res://scripts/character/hunter_sprites.gd")
 const EquipmentTheme := preload("res://scripts/ui/equipment_theme.gd")
 const Equipment := preload("res://scripts/game/ruin_equipment.gd")
 const Bestiary := preload("res://scripts/character/ruin_bestiary.gd")
@@ -2362,8 +2361,8 @@ func _build_gear_portrait(parent: HBoxContainer) -> void:
 	gear_portrait = TextureRect.new()
 	gear_portrait.name = "HunterPortrait"
 	gear_portrait_base = AtlasTexture.new()
-	gear_portrait_base.atlas = HunterAnimation.FRAMES["idle"]
-	gear_portrait_base.region = Rect2(151, 0, 133, 182)
+	gear_portrait_base.atlas = load(HunterSprites.KNIFE_ATLAS_PATH) as Texture2D
+	gear_portrait_base.region = Rect2(104, 20, 208, 280)
 	gear_portrait_base.filter_clip = true
 	gear_portrait.texture = gear_portrait_base
 	gear_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -2487,13 +2486,13 @@ func _layout_gear_portrait() -> void:
 	var base_region := gear_portrait_base.region
 	var fit := minf(size.x / base_region.size.x, size.y / base_region.size.y)
 	# Match the centered short-knife portrait's pixel scale and foot position.
-	var foot := Vector2(HunterAnimation.FRAME_WIDTH * 0.5, base_region.end.y)
+	var foot := HunterSprites.KNIFE_ORIGIN
 	gear_portrait_pose.position = size * 0.5 + (foot - base_region.get_center()) * fit
-	gear_portrait_pose.scale = Vector2.ONE * (fit / HunterAnimation.SCALE)
+	gear_portrait_pose.scale = Vector2.ONE * fit * HunterSprites.KNIFE_DENSITY
 
 
 func _draw_gear_portrait() -> void:
-	WeaponArt.draw_portrait(gear_portrait_pose, hunter.selected_weapon())
+	HunterSprites.draw_motion(gear_portrait_pose, hunter.selected_weapon(), "idle", 0, 1.0)
 
 
 func _gear_slot_column(parent: Container) -> VBoxContainer:

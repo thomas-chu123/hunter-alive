@@ -6,7 +6,7 @@
 [sub_resource type="RectangleShape2D" id="ClimbBounds"]
 size = Vector2(34, 138)
 
-[node name="ClimbingRope" type="Area2D" unique_id=744504716]
+[node name="ClimbingRope" type="Area2D" unique_id=744504716 groups=["climbing_rope"]]
 collision_layer = 2
 collision_mask = 0
 monitoring = false

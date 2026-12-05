@@ -21,6 +21,7 @@ func run() -> void:
 	await check_crouch_walk()
 	await check_roll()
 	await check_jumps()
+	await check_wing_soul()
 	print("Hunter movement: %d failures" % failures)
 	quit(1 if failures else 0)
 
@@ -30,14 +31,25 @@ func check_sprint() -> void:
 	Input.action_press("hunt_right")
 	await frames(14)
 	check(is_equal_approx(hunter.velocity.x, Hunter.RUN_SPEED), "direction alone reaches normal run speed")
+	var previous_phase := hunter.knife_stride_phase
+	await frames(1)
+	check(is_equal_approx(hunter.knife_stride_phase,
+		fposmod(previous_phase + absf(hunter.get_position_delta().x) / Hunter.KNIFE_RUN_CYCLE_DISTANCE, 1.0)),
+		"knife run cycle advances by ground distance")
 	key(KEY_X, true)
 	await frames(1)
 	check(hunter.sprint_start_left > 0.0 and is_equal_approx(hunter.velocity.x, float(Hunter.tuning.sprint_launch_speed)),
 		"first sprint tick applies launch speed and starts the burst")
+	check(is_zero_approx(hunter.knife_stride_phase), "sprint launch starts the knife stride from its first contact")
 	await frames(15)
 	check(hunter.sprinting and is_equal_approx(hunter.velocity.x, float(Hunter.tuning.sprint_speed)),
 		"holding X settles to the configured sprint speed")
 	check(hunter.sprint_start_left == 0.0, "holding X does not replay the burst")
+	previous_phase = hunter.knife_stride_phase
+	await frames(1)
+	check(is_equal_approx(hunter.knife_stride_phase,
+		fposmod(previous_phase + absf(hunter.get_position_delta().x) / Hunter.KNIFE_SPRINT_CYCLE_DISTANCE, 1.0)),
+		"knife sprint cycle advances by its longer ground stride")
 	Input.action_press("hunt_walk")
 	await frames(14)
 	check(not hunter.sprinting and is_equal_approx(hunter.velocity.x, Hunter.WALK_SPEED),
@@ -209,6 +221,22 @@ func check_jumps() -> void:
 	await jump()
 	check(not hunter.air_jump_available, "second jump after a grace-period jump uses the air charge")
 	Input.action_release("hunt_left")
+
+
+func check_wing_soul() -> void:
+	await reset_at(0.0)
+	await jump()
+	Input.action_press("hunt_soul")
+	await frames(24)
+	check(hunter.velocity.y > 0.0 and not hunter.gliding, "soul input without the wing soul does not start glide")
+	hunter.equipped_soul = "lizard"
+	await frames(2)
+	check(hunter.gliding and hunter.velocity.y <= float(Hunter.tuning.glide_max_fall_speed),
+		"equipped wing soul starts glide and limits fall speed")
+	Input.action_release("hunt_soul")
+	await frames(2)
+	check(not hunter.gliding, "releasing the soul input returns to the normal airborne pose")
+	hunter.equipped_soul = ""
 
 
 func add_solid(center: Vector2, size: Vector2) -> void:

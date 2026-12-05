@@ -235,6 +235,12 @@ func check_climb(hunter: Hunter, foot: Vector2, label: String) -> void:
 	Input.action_press("hunt_climb_up")
 	await frames(33)
 	check(hunter.prop_climbing and not hunter.at_climb_top, "%s uses climbing pose mid-ascent" % label)
+	if label == "rope":
+		check(is_instance_valid(hunter.climbing_rope)
+			and absf(hunter.to_local(hunter.climbing_rope.global_position).x) < 1.0,
+			"rope ascent uses the rope artwork and its actual centerline")
+	else:
+		check(hunter.climbing_rope == null, "%s keeps its ladder pose" % label)
 	if not proof.is_empty():
 		await capture("02-" + label.replace(" ", "-") + "-ascending")
 	await frames(67)

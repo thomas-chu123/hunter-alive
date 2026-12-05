@@ -7,8 +7,8 @@ signal defeated
 
 const Progression := preload("res://scripts/game/ruin_progression.gd")
 const Armory := preload("res://scripts/game/ruin_armory.gd")
-const HunterAnimation := preload("res://scripts/character/hunter_animation.gd")
 const HunterSprites := preload("res://scripts/character/hunter_sprites.gd")
+const ClayArt := preload("res://scripts/character/hunter_clay_art.gd")
 const WeaponArt := preload("res://scripts/character/hunter_weapon_art.gd")
 const TrapArt := preload("res://scripts/trap/trap_art.gd")
 const ClimbableProp := preload("res://assets/environment/props/traversal/climbable_prop.gd")
@@ -16,6 +16,8 @@ const Config := preload("res://scripts/game/config_table.gd")
 const AIR_JUMP_EFFECT_DURATION := 0.24
 const SPRINT_START_DURATION := 0.18
 const CROUCH_WALK_FRAME_DISTANCE := 7.0
+const KNIFE_RUN_CYCLE_DISTANCE := 112.0
+const KNIFE_SPRINT_CYCLE_DISTANCE := 146.0
 static var tuning := Config.read("characters/hunter")
 static var RUN_SPEED: float = tuning.run_speed
 static var WALK_SPEED: float = tuning.walk_speed
@@ -75,6 +77,7 @@ var walking := false
 var sprint_requested := false
 var sprinting := false
 var sprint_start_left := 0.0
+var knife_stride_phase := 0.0
 var roll_left := 0.0
 var roll_cooldown_left := 0.0
 var crouch_time := 0.0
@@ -95,6 +98,7 @@ var collider: CollisionShape2D
 var animation_time := 0.0
 var wall_holding := false
 var prop_climbing := false
+var climbing_rope: ClimbableProp
 var at_climb_top := false
 var climb_jump_lock := false
 var jump_grace := 0.0
@@ -165,6 +169,7 @@ func _physics_process(delta: float) -> void:
 	sprint_requested = wants_sprint
 	if door_action:
 		crouch_walk_distance = 0.0
+		knife_stride_phase = 0.0
 		velocity.x = 0.0
 		velocity.y = minf(velocity.y + GRAVITY * delta, tuning.fall_speed_limit)
 		move_and_slide()
@@ -201,6 +206,7 @@ func _physics_process(delta: float) -> void:
 			climb_prop = _nearby_climb_prop(-1.0 if is_zero_approx(vertical) else vertical)
 	_update_crouch(climb_prop == null and grounded and Input.is_action_pressed("hunt_crouch"))
 	prop_climbing = climb_prop != null and not crouching
+	climbing_rope = climb_prop if prop_climbing and climb_prop.is_in_group("climbing_rope") else null
 	crouch_time = crouch_time + delta if crouching else 0.0
 	walking = Input.is_action_pressed("hunt_walk")
 
@@ -293,6 +299,14 @@ func _physics_process(delta: float) -> void:
 		velocity.y = maxf(velocity.y, 140.0)
 	if is_on_floor() and not grounded and fall_speed > 245.0:
 		landing_left = LAND_DURATION * (Armory.WEAR.cliff_boots.landing_multiplier if gear.get("腿部") == "cliff_boots" else 1.0)
+	if selected_weapon() == "hunter_knife" and on_ground and is_on_floor() and velocity.x * facing > 18.0 \
+			and horizontal_travel > 0.01 and not (walking or crouching) \
+			and sprint_start_left <= 0.0 and attack_left <= 0.0 and hurt_left <= 0.0 \
+			and landing_left <= 0.0 and rise_left <= 0.0:
+		var cycle_distance := KNIFE_SPRINT_CYCLE_DISTANCE if sprinting else KNIFE_RUN_CYCLE_DISTANCE
+		knife_stride_phase = fposmod(knife_stride_phase + horizontal_travel / cycle_distance, 1.0)
+	else:
+		knife_stride_phase = 0.0
 	animation_time += delta
 	_release_attack()
 	queue_redraw()
@@ -300,6 +314,7 @@ func _physics_process(delta: float) -> void:
 
 func _move_roll(delta: float) -> void:
 	crouch_walk_distance = 0.0
+	knife_stride_phase = 0.0
 	sprinting = false
 	sprint_start_left = 0.0
 	gliding = false
@@ -366,12 +381,12 @@ func _release_attack() -> void:
 		if attack_with_staff:
 			mana -= STAFF_MANA_COST
 			var progress := 1.0 - attack_left / attack_duration
-			var focus := WeaponArt.ember_cast_tip(progress, facing, crouching) if attack_weapon == "ember_staff" else Vector2(facing * 22, -37)
+			var focus := ClayArt.cast_tip(attack_weapon, progress, facing, crouching)
 			cast.emit(position + focus, facing, attack_weapon)
 		else:
 			var damage := weapon_damage(attack_weapon)
 			var height := 21.0 if crouching else 30.0
-			var origin := HunterAnimation.bow_origin(facing) if attack_with_bow else Vector2(facing * 14, -height)
+			var origin := WeaponArt.BOW_ORIGIN * Vector2(facing, 1.0) if attack_with_bow else Vector2(facing * 14, -height)
 			if attack_weapon in SHORT_BLADES:
 				var continues := blade_chain_left > 0 and blade_chain_weapon == attack_weapon
 				blade_step = blade_step % 3 + 1 if continues else 1
@@ -437,6 +452,7 @@ func hurt(source_x: float, damage: int = 1, effect: String = "") -> void:
 	sprinting = false
 	sprint_start_left = 0.0
 	prop_climbing = false
+	climbing_rope = null
 	at_climb_top = false
 	damaged.emit(source_x, damage, effect)
 	if health == 0:
@@ -553,6 +569,7 @@ func selected_weapon() -> String:
 
 func respawn(at: Vector2) -> void:
 	end_door_action()
+	knife_stride_phase = 0.0
 	position = at
 	_update_crouch(false, true)
 	landing_left = 0.0
@@ -578,6 +595,7 @@ func respawn(at: Vector2) -> void:
 	gliding = false
 	wall_holding = false
 	prop_climbing = false
+	climbing_rope = null
 	at_climb_top = false
 	climb_jump_lock = false
 
@@ -634,40 +652,37 @@ func _draw_hunter() -> void:
 		_draw_door_action(weapon)
 		return
 	if roll_left > 0.0:
-		HunterSprites.draw_roll(self, 1.0 - roll_left / float(tuning.roll_duration), facing)
+		HunterSprites.draw_roll(self, 1.0 - roll_left / float(tuning.roll_duration), facing, weapon)
 		return
 	if (wall_holding or (prop_climbing and not at_climb_top)) and hurt_left <= 0.0:
-		var climb_frame := int(animation_time * 12.0) % HunterAnimation.FRAME_COUNT
+		var climb_frame := int(animation_time * 12.0) % HunterSprites.MOTION_FRAMES
 		if prop_climbing and is_zero_approx(velocity.y):
 			climb_frame = 0
-		if weapon == "unarmed":
-			HunterAnimation.draw_climb(self, climb_frame, facing)
+		if prop_climbing and is_instance_valid(climbing_rope):
+			ClayArt.draw_rope(self, climb_frame, facing, to_local(climbing_rope.global_position).x)
 		else:
 			HunterSprites.draw_motion(self, weapon, "climb", climb_frame, facing)
 		return
 
 	if attack_left > 0.0 and hurt_left <= 0.0:
-		if attack_weapon == "unarmed":
-			HunterAnimation.draw_frame(self, "knife_attack", _timed_frame(attack_left, attack_duration), facing)
-		else:
-			var step := blade_step
-			if attack_queued and attack_weapon == "fang_dagger":
-				step = blade_step % 3 + 1 if blade_chain_left > 0.0 and blade_chain_weapon == attack_weapon else 1
-			HunterSprites.draw_attack(self, attack_weapon, 1.0 - attack_left / attack_duration, facing, crouching, step)
+		var step := blade_step
+		if attack_queued and attack_weapon == "fang_dagger":
+			step = blade_step % 3 + 1 if blade_chain_left > 0.0 and blade_chain_weapon == attack_weapon else 1
+		HunterSprites.draw_attack(self, attack_weapon, 1.0 - attack_left / attack_duration, facing, crouching, step)
 		return
 
 	if sprint_start_left > 0.0:
-		HunterSprites.draw_sprint_start(self, 1.0 - sprint_start_left / SPRINT_START_DURATION, facing)
+		HunterSprites.draw_sprint_start(self, 1.0 - sprint_start_left / SPRINT_START_DURATION, facing, weapon)
 		return
 
 	var action := "idle"
-	var frame := int(animation_time * 5) % HunterAnimation.FRAME_COUNT
+	var frame := int(animation_time * 5) % HunterSprites.MOTION_FRAMES
 	if hurt_left > 0:
 		action = "hurt"
 		frame = _timed_frame(hurt_left, HURT_DURATION)
 	elif gliding:
 		action = "glide"
-		frame = int(animation_time * 9) % HunterAnimation.FRAME_COUNT
+		frame = int(animation_time * 9) % HunterSprites.MOTION_FRAMES
 	elif not is_on_floor() and not at_climb_top:
 		action = "jump"
 		if velocity.y < -385:
@@ -694,36 +709,28 @@ func _draw_hunter() -> void:
 	elif absf(velocity.x) > 18.0:
 		if velocity.x * facing < 0.0:
 			action = "retreat"
-			frame = int(animation_time * 9) % HunterAnimation.FRAME_COUNT
+			frame = int(animation_time * 9) % HunterSprites.MOTION_FRAMES
+		elif weapon == "hunter_knife" and not walking:
+			action = "sprint" if sprinting else "run"
+			frame = floori(knife_stride_phase * HunterSprites.KNIFE_STRIDE_FRAMES)
 		else:
-			action = "walk" if walking else "run"
+			action = "walk" if walking else ("sprint" if sprinting else "run")
 			var stride_rate := 9 if walking else (21 if sprinting else 14)
-			frame = int(animation_time * stride_rate) % HunterAnimation.FRAME_COUNT
-	if weapon == "unarmed":
-		if action == "retreat":
-			action = "walk"
-			frame = HunterAnimation.FRAME_COUNT - 1 - frame
-		HunterAnimation.draw_frame(self, action, frame, facing)
-	elif action == "crouch_walk":
-		WeaponArt.draw_held_motion(self, weapon, action, frame, facing)
-	else:
-		HunterSprites.draw_motion(self, weapon, action, frame, facing)
+			frame = int(animation_time * stride_rate) % HunterSprites.MOTION_FRAMES
+	HunterSprites.draw_motion(self, weapon, action, frame, facing)
 
 
 func _crouch_walk_frame() -> int:
 	if crouch_walk_distance <= 0.0:
 		return -1
-	return int(crouch_walk_distance / CROUCH_WALK_FRAME_DISTANCE) % HunterAnimation.FRAME_COUNT
+	return int(crouch_walk_distance / CROUCH_WALK_FRAME_DISTANCE) % HunterSprites.MOTION_FRAMES
 
 
 func _draw_door_action(weapon: String) -> void:
 	var reach := sin(door_action_progress * PI)
 	var effort := sin(door_action_progress * TAU) * 3.0
 	var lean := (effort if door_action_opening else -effort) * reach
-	if weapon == "unarmed":
-		HunterAnimation.draw_frame(self, "idle", 0, facing, -reach)
-	else:
-		HunterSprites.draw_motion(self, weapon, "idle", 0, facing, -reach)
+	HunterSprites.draw_motion(self, weapon, "idle", 0, facing, -reach)
 	var shoulder := Vector2(6.0 * facing, -35.0)
 	var elbow := Vector2((12.0 + lean) * facing, -29.0 - reach * 4.0)
 	var hand := Vector2((14.0 + 18.0 * reach + lean) * facing, -25.0 - reach * 13.0)
@@ -733,4 +740,4 @@ func _draw_door_action(weapon: String) -> void:
 
 
 func _timed_frame(remaining: float, duration: float) -> int:
-	return clampi(int((1.0 - remaining / duration) * HunterAnimation.FRAME_COUNT), 0, HunterAnimation.FRAME_COUNT - 1)
+	return clampi(int((1.0 - remaining / duration) * HunterSprites.MOTION_FRAMES), 0, HunterSprites.MOTION_FRAMES - 1)

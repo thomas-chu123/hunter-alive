@@ -4,7 +4,7 @@ const Ruins := preload("res://scripts/scene/ruins.gd")
 const Equipment := preload("res://scripts/game/ruin_equipment.gd")
 const Armory := preload("res://scripts/game/ruin_armory.gd")
 const Monster := preload("res://scripts/character/ruin_monster.gd")
-const HunterAnimation := preload("res://scripts/character/hunter_animation.gd")
+const HunterSprites := preload("res://scripts/character/hunter_sprites.gd")
 const ORDER := ["sluice_spear", "tide_hammer", "gate_halberd", "root_blade", "fang_dagger",
 	"thorn_bow", "scribe_staff", "ember_staff", "hunter_bow", "hunter_knife"]
 
@@ -62,7 +62,7 @@ func run() -> void:
 		var base_size := level.gear_portrait_base.get_size()
 		var portrait_size := level.gear_portrait.size
 		var base_height := minf(portrait_size.y, base_size.y * portrait_size.x / base_size.x)
-		var pose_height := base_size.y * HunterAnimation.SCALE * level.gear_portrait_pose.scale.y
+		var pose_height := base_size.y / HunterSprites.KNIFE_DENSITY * level.gear_portrait_pose.scale.y
 		check(is_equal_approx(pose_height, base_height)
 			and is_equal_approx(level.gear_portrait_pose.position.y, (portrait_size.y + base_height) * 0.5),
 			"portrait keeps the original body size and foot position: " + weapon)
