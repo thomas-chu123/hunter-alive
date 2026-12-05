@@ -30,6 +30,7 @@
     "resonance": "res://assets/audio/monsters/cast_metal.wav",
     "pollen": "res://assets/audio/monsters/cast_pollen.wav"
   },
+  "monster_defeat_clip": "res://assets/audio/sounds/monster_defeat.wav",
   "monster_heavy_clip": "res://assets/audio/sounds/monster_heavy.wav",
   "hunter_clips": {
     "hit": "res://assets/audio/sounds/hunter_hit.wav",
@@ -58,6 +59,7 @@
     "heavy_pitch_max": 1.05,
     "heavy_gain_db": 1.5,
     "attack_gain_db": -3,
+    "defeat_gain_db": -3,
     "step_gain_db": -11
   },
   "trap_voice": {

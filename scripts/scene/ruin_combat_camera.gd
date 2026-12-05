@@ -10,10 +10,13 @@ const EXIT_DELAY := 1.3
 const PUSH_IN_TIME := 0.30
 const PULL_BACK_TIME := 0.60
 const MELEE_ZOOM := 1.10
-const IMPACT_ZOOM := 1.15
+const LIGHT_HIT_ZOOM := 0.09
+const HEAVY_HIT_ZOOM := 0.19
+const DEFEAT_ZOOM := 0.32
+const WIDE_DEFEAT_ZOOM := 0.17
 const WIDE_ZOOM := 1.0
 const IMPACT_IN_TIME := 0.07
-const IMPACT_OUT_TIME := 0.22
+const IMPACT_OUT_TIME := 0.26
 const ENTER_DISTANCE := 200.0
 const EXIT_DISTANCE := 275.0
 const THREAT_DISTANCE := 420.0
@@ -38,6 +41,7 @@ var _quiet_elapsed := 0.0
 var _base_zoom := MELEE_ZOOM
 var _impact_zoom := 0.0
 var _impact_tween: Tween
+var _defeat_pulse := false
 
 
 func setup(hunter: Hunter, limits: Vector4i, vertical_offset: float, smoothing_speed: float) -> void:
@@ -116,13 +120,16 @@ func update_combat(delta: float, enemies: Array[Monster], projectile_nearby: boo
 	var has_threat := is_instance_valid(_target) or wide
 	var movement_needs_space := not _hunter.is_on_floor() or _hunter.roll_left > 0.0 or _hunter.prop_climbing or _hunter.wall_holding
 	if not _engaged:
+		_keep_wide = wide or threats > 1
+		if _keep_wide and not _defeat_pulse and _impact_tween != null:
+			_cancel_impact()
 		_enter_elapsed = _enter_elapsed + delta if has_threat and not movement_needs_space else 0.0
 		if _enter_elapsed >= ENTER_DELAY:
 			_enter_combat(wide or threats > 1)
 		return
 
 	_quiet_elapsed = 0.0 if has_threat else _quiet_elapsed + delta
-	if _quiet_elapsed >= EXIT_DELAY and not movement_needs_space:
+	if _quiet_elapsed >= EXIT_DELAY and not movement_needs_space and not _defeat_pulse:
 		_leave_combat()
 		return
 
@@ -132,7 +139,7 @@ func update_combat(delta: float, enemies: Array[Monster], projectile_nearby: boo
 			_keep_wide = true
 		elif not movement_needs_space:
 			_keep_wide = false
-		if _keep_wide and _impact_tween != null:
+		if _keep_wide and not _defeat_pulse and _impact_tween != null:
 			_cancel_impact()
 		if _keep_wide:
 			combat.follow_offset = _offset
@@ -175,19 +182,35 @@ func _leave_combat() -> void:
 	_cancel_impact()
 
 
-func punctuate_hit(enemy: Monster) -> void:
-	if not _engaged or _keep_wide or _needs_wide_shot(enemy) or _impact_tween != null:
+func punctuate_hit(enemy: Monster, heavy: bool) -> void:
+	if _keep_wide or _needs_wide_shot(enemy) or _defeat_pulse or (_impact_tween != null and not heavy):
 		return
 	var separation := enemy.global_position - _hunter.global_position
 	if absf(separation.x) > EXIT_DISTANCE or absf(separation.y) > VERTICAL_DISTANCE:
 		return
+	_start_pulse(HEAVY_HIT_ZOOM if heavy else LIGHT_HIT_ZOOM, 0.03 if heavy else 0.0, IMPACT_OUT_TIME)
+
+
+func punctuate_defeat(world_point: Vector2) -> void:
+	var screen_point := get_viewport().get_canvas_transform() * world_point
+	if not get_viewport_rect().has_point(screen_point):
+		return
+	var distant := absf(world_point.x - _hunter.global_position.x) > EXIT_DISTANCE
+	_start_pulse(WIDE_DEFEAT_ZOOM if _keep_wide or distant else DEFEAT_ZOOM, 0.10, 0.37, true)
+
+
+func _start_pulse(amount: float, hold: float, release: float, defeat := false) -> void:
+	if _impact_tween != null:
+		_impact_tween.kill()
+	_defeat_pulse = defeat
+	var peak := maxf(amount, _impact_zoom)
 	_impact_tween = create_tween().set_ignore_time_scale(true)
-	var zoom_increment := IMPACT_ZOOM - MELEE_ZOOM
-	_impact_tween.tween_method(_set_impact_amount, 0.0, zoom_increment, IMPACT_IN_TIME) \
+	_impact_tween.tween_method(_set_impact_amount, _impact_zoom, peak, IMPACT_IN_TIME) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_impact_tween.tween_method(_set_impact_amount, zoom_increment, 0.0, IMPACT_OUT_TIME) \
+	_impact_tween.tween_interval(hold)
+	_impact_tween.tween_method(_set_impact_amount, peak, 0.0, release) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_impact_tween.tween_callback(func() -> void: _impact_tween = null)
+	_impact_tween.tween_callback(_cancel_impact)
 
 
 func _set_impact_amount(amount: float) -> void:
@@ -196,6 +219,7 @@ func _set_impact_amount(amount: float) -> void:
 
 
 func _update_zoom() -> void:
+	explore.zoom = Vector2.ONE * (WIDE_ZOOM + _impact_zoom)
 	combat.zoom = Vector2.ONE * (_base_zoom + _impact_zoom)
 
 
@@ -203,7 +227,8 @@ func _cancel_impact() -> void:
 	if _impact_tween != null:
 		_impact_tween.kill()
 		_impact_tween = null
-	_impact_zoom = 0.0
+	_defeat_pulse = false
+	_set_impact_amount(0.0)
 
 
 func reset_to_explore() -> void:

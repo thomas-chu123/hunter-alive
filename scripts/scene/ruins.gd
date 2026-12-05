@@ -198,6 +198,8 @@ var _clear_sun_energy: float
 
 
 func _ready() -> void:
+	# The window can dispatch input while the hunter and menu nodes are being created.
+	set_process_input(false)
 	rng.randomize()
 	loot_rng.randomize()
 	loot_catalog = Equipment.catalog_ids()
@@ -253,6 +255,7 @@ func _ready() -> void:
 	_spawn_enemies()
 	_play_level_music()
 	_build_hud()
+	set_process_input(true)
 	var thought_layer := get_node_or_null("HunterThoughts") as TileMapLayer
 	if thought_layer != null:
 		thought_layer.hide()
@@ -634,14 +637,13 @@ func _hit_monster(monster: Monster, damage: int, weapon_hit: bool, point: Vector
 	if result == Monster.HitResult.BLOCKED:
 		hit_effects.guard_impact(point, direction)
 		return
-	if is_instance_valid(combat_camera) and (result == Monster.HitResult.DISARMED
-			or (weapon in Hunter.SHORT_BLADES and blade_step == 3)):
-		combat_camera.punctuate_hit(monster)
+	var is_short_blade := weapon in Hunter.SHORT_BLADES
+	var effective_step := blade_step if is_short_blade else (3 if weapon in ["root_blade", "tide_hammer", "gate_halberd", "sluice_spear"] else 0)
+	if monster.health > 0 and is_instance_valid(combat_camera):
+		combat_camera.punctuate_hit(monster, effective_step == 3 or result == Monster.HitResult.DISARMED)
 	if weapon == "ember_staff":
 		hit_effects.fire_impact(point)
 		return
-	var is_short_blade := weapon in Hunter.SHORT_BLADES
-	var effective_step := blade_step if is_short_blade else (3 if weapon in ["root_blade", "tide_hammer", "gate_halberd", "sluice_spear"] else 0)
 	if effective_step == 0:
 		hit_effects.impact(point, direction, weapon_hit)
 		return
@@ -652,6 +654,10 @@ func _hit_monster(monster: Monster, damage: int, weapon_hit: bool, point: Vector
 
 
 func _on_monster_felled(monster: Monster) -> void:
+	var center := to_global(monster.body_hitbox().get_center())
+	hit_effects.monster_defeat(hit_effects.to_local(center), clampf(monster.boss_scale * monster.visual_scale, 0.8, 2.2))
+	if is_instance_valid(combat_camera):
+		combat_camera.punctuate_defeat(center)
 	enemies.erase(monster)
 	var defeated_boss := monster == boss
 	if defeated_boss:

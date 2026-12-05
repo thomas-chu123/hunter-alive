@@ -35,6 +35,7 @@ var time_scale_before_hit := 1.0
 var hit_voice: AudioStreamPlayer
 var disarm_voice: AudioStreamPlayer
 var guard_voice: AudioStreamPlayer
+var defeat_voice: AudioStreamPlayer
 var swing_voice: AudioStreamPlayer
 var finisher_voice: AudioStreamPlayer
 var weapon_voices := {}
@@ -68,6 +69,8 @@ func _ready() -> void:
 	hit_voice = _make_voice(WeaponAudio.HUNTER_CLIPS["hit"])
 	disarm_voice = _make_voice(WeaponAudio.HUNTER_CLIPS["disarm"])
 	guard_voice = _make_voice(disarm_voice.stream)
+	defeat_voice = _make_voice(load(WeaponAudio.settings.monster_defeat_clip))
+	defeat_voice.volume_db = float(WeaponAudio.settings.monster_voice.defeat_gain_db)
 	swing_voice = _make_voice(WeaponAudio.HUNTER_CLIPS["swing"])
 	finisher_voice = _make_voice(WeaponAudio.HUNTER_CLIPS["finisher"])
 	fire_voice = _make_voice(WeaponAudio.HUNTER_CLIPS["fire"])
@@ -89,7 +92,7 @@ func _exit_tree() -> void:
 
 
 func _stop_audio() -> void:
-	for voice: AudioStreamPlayer in [hit_voice, disarm_voice, guard_voice, swing_voice, finisher_voice, fire_voice, bow_voice]:
+	for voice: AudioStreamPlayer in [hit_voice, disarm_voice, guard_voice, swing_voice, finisher_voice, fire_voice, bow_voice, defeat_voice]:
 		if is_instance_valid(voice):
 			voice.stop()
 	for voice: AudioStreamPlayer in weapon_voices.values():
@@ -131,6 +134,22 @@ func play_event(event: String, point: Vector2, direction := 1.0, base_color := C
 				trigger_slash_scar(point, direction, radius, tint, layer.duration)
 			"flash":
 				trigger_screen_flash(tint, layer.duration)
+
+
+func monster_defeat(point: Vector2, size_scale: float) -> void:
+	play_event("monster_defeat", point, 1.0, Color.WHITE, 38.0 * (size_scale - 1.0))
+	var rays: Array[Vector2] = []
+	var shard_rotation := randf() * TAU
+	const SHARD_COUNT := 24
+	for index in range(SHARD_COUNT):
+		var angle := shard_rotation + TAU * index / SHARD_COUNT + randf_range(-0.08, 0.08)
+		rays.append(Vector2.from_angle(angle) * randf_range(540.0, 1480.0) * size_scale)
+	sparks.append({
+		"point": point, "rays": rays, "tint": Color("#cdeaff"),
+		"age": 0.0, "duration": 0.46, "heavy": true
+	})
+	defeat_voice.play()
+	queue_redraw()
 
 
 func fire_impact(point: Vector2) -> void:
@@ -237,7 +256,7 @@ func _impact_sparks(point: Vector2, direction: float, tint: Color, heavy: bool) 
 		var angle := center + randf_range(-0.85, 0.85)
 		var length := randf_range(220.0, 480.0) if heavy else randf_range(160.0, 310.0)
 		rays.append(Vector2(cos(angle) * direction, sin(angle)) * length)
-	sparks.append({"point": point, "rays": rays, "tint": tint, "age": 0.0, "heavy": heavy})
+	sparks.append({"point": point, "rays": rays, "tint": tint, "age": 0.0, "duration": SPARK_DURATION, "heavy": heavy})
 	queue_redraw()
 
 
@@ -326,7 +345,7 @@ func _process(delta: float) -> void:
 	var needs_redraw := false
 	if not bursts.is_empty() or not sparks.is_empty() or not explosions.is_empty():
 		_age_effects(bursts, delta, DURATION)
-		_age_effects(sparks, delta, SPARK_DURATION)
+		_age_effects_custom(sparks, delta)
 		_age_effects(explosions, delta, FIRE_DURATION)
 		needs_redraw = true
 
@@ -374,7 +393,7 @@ func _draw() -> void:
 
 	for spark: Dictionary in sparks:
 		var age: float = spark.age
-		var progress := age / SPARK_DURATION
+		var progress: float = age / spark.duration
 		var point: Vector2 = spark.point
 		var fade := pow(1.0 - progress, 1.6)
 		var color := Color(Color.WHITE.lerp(spark.tint, minf(progress * 2.8, 1.0)), fade)

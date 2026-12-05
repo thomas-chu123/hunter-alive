@@ -173,6 +173,21 @@
         "color": [1, 0.45, 0.2, 1]
       }
     ],
+    "monster_defeat": [
+      {
+        "kind": "burst",
+        "duration": 0.18,
+        "size": 47,
+        "color": [1, 1, 1, 1]
+      },
+      {
+        "kind": "wave",
+        "duration": 0.38,
+        "size": 70,
+        "color": [0.82, 0.93, 1, 1],
+        "thickness": 4.5
+      }
+    ],
     "enemy_launch": [
       {
         "kind": "burst",

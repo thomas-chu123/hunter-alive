@@ -10,9 +10,19 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	change_scene_to_file("res://scenes/ruins.tscn")
+	var ruins := load("res://scenes/ruins.tscn").instantiate() as Ruins
+	ruins.child_entered_tree.connect(func(child: Node) -> void:
+		if child.name == &"Hunter":
+			check(ruins.destroy_dialog == null and not ruins.is_processing_input(),
+				"scene ignores input while the hunter enters before the HUD is built")
+			var event := InputEventMouseMotion.new()
+			event.position = Vector2(20, 20)
+			root.push_input(event, true)
+	)
+	change_scene_to_node(ruins)
 	await scene_changed
-	var ruins := current_scene as Ruins
+	check(ruins.is_processing_input() and is_instance_valid(ruins.destroy_dialog) and is_instance_valid(ruins.pause_menu),
+		"scene finishes building the HUD after startup input")
 	ruins._grant_equipment("linen_hood")
 	for index in range(3):
 		ruins._grant_equipment("hunter_knife", 1, true)
@@ -66,6 +76,10 @@ func run() -> void:
 	await key(KEY_I)
 	await key(KEY_I)
 	check(not ruins.gear_menu.visible, "I returns to exploration")
+	await key(KEY_ESCAPE)
+	check(ruins.pause_menu.visible, "Esc opens pause after startup")
+	await key(KEY_ESCAPE)
+	check(not ruins.pause_menu.visible, "Esc closes pause after startup")
 	quit(int(failed))
 
 

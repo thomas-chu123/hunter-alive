@@ -44,12 +44,12 @@ func run() -> void:
 	check(zoom_is(1.10) and is_equal_approx(rig.combat.follow_offset.x, 21.0), "melee zoom biases toward the threat")
 
 	level._hit_monster(enemy, 1, false, enemy.position, 1.0, false, "hunter_knife", 1)
-	await wait(0.10)
-	check(zoom_is(1.10), "ordinary confirmed hit holds the combat zoom")
-	level._hit_monster(enemy, 1, false, enemy.position, 1.0, false, "hunter_knife", 3)
 	var peak := await sample_zoom(0.12)
-	check(peak > 1.135 and peak <= 1.151, "third confirmed hit zooms during hitstop")
-	await wait(0.25)
+	check(peak > 1.18 and peak <= 1.191, "ordinary confirmed hit visibly punches in")
+	level._hit_monster(enemy, 1, false, enemy.position, 1.0, false, "hunter_knife", 3)
+	peak = await sample_zoom(0.14)
+	check(peak > 1.28 and peak <= 1.291, "third confirmed hit overrides the light pulse during hitstop")
+	await wait(0.28)
 	check(zoom_is(1.10) and level.camera.offset == Vector2.ZERO, "temporary zoom and shake recover")
 
 	var shield := threat("shield_heron", 100.0)
@@ -61,7 +61,7 @@ func run() -> void:
 	shield.windup = 0.5
 	level._hit_monster(shield, 1, true, shield.position, -shield.facing, false, "hunter_knife", 1)
 	peak = await sample_zoom(0.12)
-	check(not shield.armed and peak > 1.135, "successful disarm punches in on a non-finisher")
+	check(not shield.armed and peak > 1.28, "successful disarm punches in on a non-finisher")
 	level.enemies.erase(shield)
 	shield.queue_free()
 	enemy.state = Monster.State.CHASE
@@ -105,9 +105,38 @@ func run() -> void:
 	await wait(1.30)
 	check(rig.host.get_active_pcam() == rig.explore and zoom_is(1.0), "sustained disengagement restores exploration")
 
-	enemy.state = Monster.State.CHASE
+	# A ranged lethal hit can land before the combat shot is active.
+	var clip := level.hit_effects.defeat_voice.stream as AudioStreamWAV
+	check(clip != null and clip.stereo and clip.mix_rate == 44100 and clip.format == AudioStreamWAV.FORMAT_16_BITS
+		and is_equal_approx(clip.get_length(), 1.0), "ElevenLabs defeat clip loads in stereo")
+	var center := enemy.body_hitbox().get_center()
+	var enemy_count_before := level.enemies.size()
+	level._hit_monster(enemy, enemy.health, false, center, 1.0, true, "hunter_bow")
+	var burst_count := 0
+	for spark: Dictionary in level.hit_effects.sparks:
+		if spark.point.is_equal_approx(center) and spark.rays.size() == 24:
+			burst_count += 1
+	check(burst_count == 1 and enemy.is_queued_for_deletion() and level.enemies.size() == enemy_count_before - 1,
+		"lethal hit removes the monster and bursts once from its body center")
+	check(level.hit_effects.defeat_voice.playing, "lethal hit starts the defeat audio player")
+	peak = await sample_zoom(0.20)
+	check(rig.host.get_active_pcam() == rig.explore and peak > 1.31 and peak <= 1.321,
+		"defeat punches in before the combat camera engages")
+	await wait(0.70)
+	check(zoom_is(1.0) and level.hit_effects.sparks.is_empty()
+		and level.hit_effects.shockwaves.is_empty() and level.hit_effects.starbursts.is_empty(),
+		"death burst expires and the zoom recovers")
+
+	enemy = threat("spider", 84.0)
 	await wait(0.65)
+	level._hit_monster(enemy, enemy.health, false, enemy.position, 1.0, false, "hunter_knife", 3)
+	peak = await sample_zoom(0.18)
+	check(rig.host.get_active_pcam() == rig.combat and peak > 1.41 and peak <= 1.421,
+		"lethal finisher reaches the stronger combat defeat zoom")
 	level._retry()
+	check(not rig._defeat_pulse and level.hit_effects.sparks.is_empty()
+		and not level.hit_effects.defeat_voice.playing,
+		"retry clears defeat feedback")
 	var half_view := root.get_visible_rect().size * 0.5
 	var camera_target := level.hunter.global_position + rig.explore.follow_offset
 	var expected := camera_target.clamp(Vector2(limits.x, limits.y) + half_view,
